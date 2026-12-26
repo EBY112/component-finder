@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4a36">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Komponent">
+<title>Komponent tanıyıcı</title>
+<meta name="claude:search" content="Elektronik parça tanıma uygulaması: fotoğraftan direnç renk bantlarını cihazda görüntü işlemeyle okur, entegre üzerindeki yazıyı OCR ile okuyup yerleşik parça veritabanında arar, kullanıcının kendi eğittiği YOLO ONNX modeliyle parçaları kutulayıp dilimli tarama yapar, isterse yapay zekâyla karışık PCB kartlarını tanır. Dokunarak çalışan direnç ve bobin renk kodu hesaplayıcı ile tuş takımlı SMD kod çözücü içerir. PCB yeşili ve bakır tonlarında, alt menülü mobil uygulama görünümü.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#08140f);--pcb:light-dark(#0f4a36,#0c3a2a);--pcb2:light-dark(#0b3a2a,#06231a);--cu:#d39445;--silk:#f3f1e8;--ink:light-dark(#13211b,#e6efe9);--mut:light-dark(#5a6b63,#93a89d);--card:light-dark(#fff,#10231b);--line:light-dark(#dcd6c8,#1f3a2e);--acc:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pcb);color:var(--silk);padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:20;background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0);background-size:18px 18px}
+claude-header{display:flex;align-items:center;gap:8px;min-height:52px;--claude-color:var(--silk);--claude-background:transparent}
+.brand{font:700 19px "Chakra Petch",sans-serif;display:flex;align-items:center;gap:8px;margin-inline-end:auto}
+.brand small{font:500 13px "IBM Plex Sans",sans-serif;color:#b9cfc3;display:block;line-height:1}
+.inst{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:var(--silk);border-radius:8px;padding:5px 10px;font-size:14px;min-height:34px}
+main{padding:18px 0 calc(96px + env(safe-area-inset-bottom))}
+.vh{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+.vh h1{font-size:clamp(28px,4.4vw,40px)}
+.vh p{margin:4px 0 0;color:var(--mut);max-width:62ch}
+.bn{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bn div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bn button{border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;font-size:13px;font-weight:600;min-height:62px}
+.bn button svg{width:26px;height:26px}
+.bn button[aria-current=true]{color:var(--ink)}
+.bn button[aria-current=true] svg{color:var(--cu)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <claude-header>
+      <span class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#d39445" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Komponent<small>tanıyıcı</small></span></span>
+      <button class="inst" id="bInst" hidden>Uygulama olarak yükle</button>
+      <claude-share></claude-share>
+    </claude-header>
+  </div>
+</header>
+
+<main>
+<style>
+.scan{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.scan{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--pcb2);border-radius:16px;min-height:300px;display:grid;place-items:center;overflow:hidden;color:var(--silk);border:2px dashed transparent;position:relative}
+.stage.drag{border-color:var(--cu)}
+.ib{position:relative;margin:0 auto;line-height:0}
+#cv{display:block;width:100%;height:auto;touch-action:auto}
+#cv.draw{touch-action:none;cursor:crosshair}
+#vid{display:block;width:100%;max-height:65vh;object-fit:contain}
+.empty{text-align:center;padding:30px 20px}
+.empty h3{font-size:24px;margin:12px 0 6px}
+.empty p{margin:0;color:#b9cfc3}
+.pin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:var(--cu);color:#1b1207;font:700 13px/1 "Chakra Petch",sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);padding:0}
+.pin.on{background:var(--acc);color:#fff;transform:translate(-50%,-50%) scale(1.25);z-index:2}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.btn{border:0;border-radius:12px;min-height:46px;padding:10px 16px;font-weight:600;background:var(--pcb);color:var(--silk);display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.cu{background:var(--cu);color:#1b1207}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:600px){.tools button{font-size:14px;padding:10px 4px}}
+.tools button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 8px;min-height:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600;font-size:15px}
+.tools button small{font-weight:400;font-size:12px;color:var(--mut)}
+.tools button svg{width:24px;height:24px;color:var(--cu)}
+.tools button[aria-pressed=true]{border-color:var(--cu);background:light-dark(#fbf3e8,#1d2a1c)}
+.tools button:disabled{opacity:.45}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 14px;min-height:44px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.howto{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.howto b{font-family:"Chakra Petch",sans-serif;font-size:18px}
+.howto p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.res h2{font-size:24px}
+.sum{margin:6px 0 12px;color:var(--mut)}
+.list{display:grid;gap:10px}
+.item{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;text-align:start;color:var(--ink);width:100%}
+.item.on{border-color:var(--acc)}
+.item>*:not(.n){grid-column:2}.item>span:empty{display:none}
+.item .n{grid-row:1/span 4;width:30px;height:30px;border-radius:50%;background:var(--cu);color:#1b1207;font:700 14px/1 "Chakra Petch",sans-serif;display:grid;place-items:center}
+.item b{font-size:17px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--pcb);color:var(--silk);margin-inline-end:6px}
+.d{font-size:15px;color:var(--mut)}
+.conf{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.conf i{display:block;height:100%;background:var(--cu)}
+.load{display:flex;gap:12px;align-items:center;padding:16px;background:var(--card);border-radius:12px;border:1.5px solid var(--line)}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--cu);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--cu);width:0;transition:width .2s}
+.err{padding:14px;border-radius:12px;background:light-dark(#fde8ef,#3a0f1f);color:light-dark(#7a0b33,#ffc2d6)}
+.strip{width:100%;height:44px;display:block;border-radius:8px;margin:8px 0 4px}
+.bands{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bands button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:8px;min-height:46px;font-size:14px;font-weight:600}
+.bands button i{width:22px;height:32px;border-radius:4px;border:1px solid rgba(0,0,0,.3)}
+.bands button[aria-pressed=true]{border-color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mini button{height:44px;border-radius:8px;border:2px solid var(--line);padding:0}
+.big{font:700 clamp(32px,6vw,44px)/1 "Chakra Petch",sans-serif}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
+.card+.card{margin-top:10px}
+.raw{font:14px/1.4 ui-monospace,monospace;white-space:pre-wrap;color:var(--mut);margin:6px 0 0;overflow-wrap:anywhere}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:15px}
+</style>
+<section class="view" id="v-tara">
+  <div class="wrap">
+    <div class="vh"><div><h1>Parçayı göster, tanıyalım</h1><p>Fotoğraf yükle veya kamerayı aç, sonra aracı seç. Bant okuma ve yazı okuma internetsiz, cihazında çalışır.</p></div></div>
+    <div class="scan">
+      <div>
+        <div class="stage" id="stage">
+          <div class="empty" id="empty">
+            <svg width="120" height="70" viewBox="0 0 120 70"><line x1="0" y1="35" x2="120" y2="35" stroke="#c7c7c7" stroke-width="4"/><rect x="25" y="17" width="70" height="36" rx="14" fill="#e8d3a7"/><rect x="36" y="17" width="7" height="36" fill="#7b4a26"/><rect x="49" y="17" width="7" height="36" fill="#1a1a1a"/><rect x="62" y="17" width="7" height="36" fill="#d62828"/><rect x="80" y="17" width="5" height="36" fill="#c9a227"/></svg>
+            <h3>Görsel bırak veya seç</h3>
+            <p>Tek parça, entegre, modül veya dolu bir PCB kartı.</p>
+          </div>
+          <div class="ib" id="ib" hidden><canvas id="cv"></canvas></div>
+          <video id="vid" playsinline muted hidden></video>
+        </div>
+        <div class="bar">
+          <button class="btn cu" id="bUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Fotoğraf yükle</button>
+          <button class="btn" id="bCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Kamera</button>
+          <button class="btn cu" id="bShot" hidden>Fotoğraf çek</button>
+          <button class="btn ghost" id="bStop" hidden>Kapat</button>
+          <input type="file" id="file" accept="image/*" hidden>
+          <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+        </div>
+        <div class="tools" id="tools">
+          <button data-t="bant" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="3"/><path d="M8 8v8M11 8v8M17 8v8"/></svg>Bant oku<small>cihazda</small></button>
+          <button data-t="yazi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>Yazı oku<small>cihazda</small></button>
+          <button data-t="yolo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M15 3h6v6M3 15v6h6"/></svg>Model<small>cihazda</small></button>
+          <button data-t="ai" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Tüm kart<small>yapay zekâ</small></button>
+        </div>
+        <p class="note" id="camNote">Net ve iyi ışıklı fotoğraf en iyi sonucu verir.</p>
+      </div>
+      <div class="res" id="res">
+        <div class="howto"><b>Bant oku</b><p>Direncin gövdesi üzerine, bir uçtan diğerine parmağınla çizgi çek. Bantların rengini okur, renk koduna aktarır.</p></div>
+        <div class="howto"><b>Yazı oku</b><p>Entegre, transistör veya regülatör üzerindeki yazıyı okur, yerleşik veritabanında ne olduğunu bulur. İstersen önce yazının etrafına kutu çiz.</p></div>
+        <div class="howto"><b>Model</b><p>Kendi eğittiğin YOLO modeliyle (.onnx) parçaları kutular, sonra dirençlerin bandını ve entegrelerin yazısını otomatik okur. İnternetsiz çalışır.</p></div>
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:880px){.cc{grid-template-columns:minmax(0,1fr)}}
+.rbox{background:var(--pcb);border-radius:16px;padding:16px 14px 14px;color:var(--silk);background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0);background-size:18px 18px}
+#rsvg{width:100%;height:auto;display:block;touch-action:manipulation}
+#rsvg .band{cursor:pointer}
+.hint{text-align:center;font-size:14px;color:#cfe0d6;margin:4px 0 0}
+.val{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:10px;justify-content:center}
+.val b{font:700 clamp(38px,7vw,56px)/1 "Chakra Petch",sans-serif;color:#fff}
+.val span{color:var(--cu);font-weight:600;font-size:20px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.facts div{background:rgba(0,0,0,.22);border-radius:10px;padding:8px 12px}
+.facts small{display:block;font-size:13px;color:#b9cfc3}
+.facts strong{font-size:16px}
+.pal h3{font-size:20px;margin:0 0 4px}
+.pal p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sw button{border:2px solid var(--line);border-radius:12px;min-height:64px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600}
+.sw button i{width:34px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
+.sw button small{font-weight:400;color:var(--mut);font-size:12px}
+.sw button[aria-pressed=true]{border-color:var(--acc)}
+.sw button:disabled{opacity:.25;cursor:not-allowed}
+.rev{margin-top:16px}
+.rev h3{font-size:18px;margin-bottom:8px}
+.rev form{display:flex;gap:8px;flex-wrap:wrap}
+.rev input{flex:1 1 140px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
+</style>
+<section class="view" id="v-renk" hidden>
+  <div class="wrap">
+    <div class="vh"><div><h1>Renk kodu</h1><p>Banda dokun, alttan rengini seç. Seçince sıradaki banda geçer.</p></div>
+      <div class="seg" id="modes"><button data-m="4" aria-pressed="true">4 bant</button><button data-m="5" aria-pressed="false">5 bant</button><button data-m="6" aria-pressed="false">6 bant</button><button data-m="L" aria-pressed="false">Bobin</button></div></div>
+    <div class="cc">
+      <div>
+        <div class="rbox">
+          <svg id="rsvg" viewBox="0 0 600 170" role="img" aria-label="Renk bantlı direnç"></svg>
+          <p class="hint" id="hint">Okun gösterdiği bant seçili.</p>
+          <div class="val"><b id="vOut">1 kΩ</b><span id="tOut">±5%</span></div>
+          <div class="facts" id="facts"></div>
+        </div>
+        <div class="card rev">
+          <h3>Değerden renge</h3>
+          <form id="revF"><input id="revIn" placeholder="ör. 4.7k, 220, 1M" inputmode="decimal" autocomplete="off"><button class="btn cu">Göster</button></form>
+          <div class="quick" id="quick"></div>
+        </div>
+      </div>
+      <div class="pal">
+        <h3 id="palT">1. bant · rakam</h3>
+        <p id="palP">Rengine dokun.</p>
+        <div class="sw" id="sw"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.smd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:880px){.smd{grid-template-columns:minmax(0,1fr)}}
+.chipv{background:var(--pcb);border-radius:16px;padding:22px 16px;display:grid;place-items:center;background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0);background-size:18px 18px}
+#chipSvg{width:min(100%,360px);height:auto}
+.sres{margin-top:12px}
+.sres .big{display:block}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{min-height:58px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 22px "Chakra Petch",sans-serif}
+.keys button.l{font-size:19px;background:light-dark(#efe9dc,#162b22)}
+.keys button.op{background:var(--pcb);color:var(--silk);font-size:17px}
+.keys button:disabled{opacity:.3}
+</style>
+<section class="view" id="v-smd" hidden>
+  <div class="wrap">
+    <div class="vh"><div><h1>SMD kodu</h1><p>Parçanın üstündeki kodu tuşlarla gir, anında çözülsün.</p></div>
+      <div class="seg" id="smdMode"><button data-s="R" aria-pressed="true">Direnç</button><button data-s="C" aria-pressed="false">Kondansatör</button></div></div>
+    <div class="smd">
+      <div>
+        <div class="chipv"><svg id="chipSvg" viewBox="0 0 360 170"></svg></div>
+        <div class="card sres" id="sres"></div>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<nav class="bn" aria-label="Bölümler"><div>
+  <button data-v="tara" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Tara</button>
+  <button data-v="renk" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12h3M20 12h3"/><rect x="4" y="7" width="16" height="10" rx="4"/><path d="M8 7v10M11 7v10M16 7v10"/></svg>Renk kodu</button>
+  <button data-v="smd" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="8" width="14" height="8" rx="1"/><path d="M5 9H3v6h2M19 9h2v6h-2M9 12h6"/></svg>SMD kodu</button>
+</div></nav>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= gezinme ================= */
+const VIEWS=['tara','renk','smd'];
+let view='tara';
+function go(v){if(!VIEWS.includes(v))v='tara';view=v;VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('.bn button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);scrollTo(0,0);if(v==='tara')requestAnimationFrame(layoutImg)}
+document.querySelectorAll('.bn button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+/* ================= renk tablosu ================= */
+const C=[
+ {k:'black',n:'Siyah',h:'#1a1a1a',p:[38,38,38],d:0,m:1,tc:250},
+ {k:'brown',n:'Kahverengi',h:'#7b4a26',p:[105,62,35],d:1,m:10,t:1,tc:100,l:1},
+ {k:'red',n:'Kırmızı',h:'#d62828',p:[185,38,38],d:2,m:100,t:2,tc:50,l:2},
+ {k:'orange',n:'Turuncu',h:'#f57c00',p:[228,112,32],d:3,m:1e3,tc:15,l:3},
+ {k:'yellow',n:'Sarı',h:'#fdd835',p:[228,198,48],d:4,m:1e4,tc:25,l:4},
+ {k:'green',n:'Yeşil',h:'#2e9e44',p:[40,132,66],d:5,m:1e5,t:.5,tc:20},
+ {k:'blue',n:'Mavi',h:'#1e63d6',p:[38,78,172],d:6,m:1e6,t:.25,tc:10},
+ {k:'violet',n:'Mor',h:'#8e44ad',p:[122,62,142],d:7,m:1e7,t:.1,tc:5},
+ {k:'grey',n:'Gri',h:'#8a8a8a',p:[126,126,126],d:8,m:1e8,t:.05,tc:1},
+ {k:'white',n:'Beyaz',h:'#f5f5f5',p:[232,232,226],d:9,m:1e9},
+ {k:'gold',n:'Altın',h:'#c9a227',p:[178,142,62],m:.1,t:5,l:5},
+ {k:'silver',n:'Gümüş',h:'#c0c0c0',p:[176,176,180],m:.01,t:10,l:10}
+];
+const byK=Object.fromEntries(C.map(c=>[c.k,c]));
+const ROLES={'4':['d','d','m','t'],'5':['d','d','d','m','t'],'6':['d','d','d','m','t','tc'],'L':['d','d','m','l']};
+const RN={d:'rakam',m:'çarpan',t:'tolerans',tc:'sıcaklık katsayısı',l:'tolerans'};
+const DEF={'4':['brown','black','red','gold'],'5':['brown','black','black','brown','brown'],'6':['brown','black','black','brown','brown','brown'],'L':['brown','black','brown','gold']};
+let S={mode:'4',bands:[...DEF['4']],sel:0};
+const ok=(role,c)=>role==='d'?c.d!=null:role==='m'?c.m!=null:role==='t'?c.t!=null:role==='tc'?c.tc!=null:c.l!=null;
+
+function fmt(v,u){
+  const P=u==='H'?[[1,' H'],[1e-3,' mH'],[1e-6,' µH'],[1e-9,' nH']]:u==='F'?[[1e-3,' mF'],[1e-6,' µF'],[1e-9,' nF'],[1e-12,' pF']]:[[1e9,' GΩ'],[1e6,' MΩ'],[1e3,' kΩ'],[1,' Ω'],[1e-3,' mΩ']];
+  if(v===0)return '0'+P[P.length-1][1].replace(/ m| p| n/,' ');
+  for(const[s,n]of P)if(Math.abs(v)>=s*.9999)return +(v/s).toPrecision(4)+n;
+  return +(v/P[P.length-1][0]).toPrecision(3)+P[P.length-1][1];
+}
+const E24=[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
+
+function calc(){
+  const r=ROLES[S.mode],b=S.bands.map(k=>byK[k]);let digits='',mult=1,tol=null,tc=null;
+  r.forEach((ro,i)=>{if(ro==='d')digits+=b[i].d;else if(ro==='m')mult=b[i].m;else if(ro==='t')tol=b[i].t;else if(ro==='l')tol=b[i].l;else tc=b[i].tc});
+  const base=+digits*mult;
+  return S.mode==='L'?{v:base*1e-6,tol,unit:'H',digits}:{v:base,tol,tc,unit:'Ω',digits};
+}
+
+function drawRes(){
+  const r=ROLES[S.mode],n=r.length,svg=$('rsvg'),x0=150,x1=450,w=18;
+  const gap=(x1-x0-60)/(n-1+.8);
+  const xs=r.map((_,i)=>i<n-1?x0+30+i*gap:x1-30-w);
+  const body=S.mode==='L'?'#7fb1d6':(S.mode==='4'?'#e8d3a7':'#8fb8de');
+  let h=`<line x1="10" y1="85" x2="590" y2="85" stroke="#c9c9c9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M${x0} 50 Q${x0} 32 ${x0+28} 32 L${x0+60} 32 Q${x0+75} 40 ${x0+90} 40 L${x1-90} 40 Q${x1-75} 40 ${x1-60} 32 L${x1-28} 32 Q${x1} 32 ${x1} 50 L${x1} 120 Q${x1} 138 ${x1-28} 138 L${x1-60} 138 Q${x1-75} 130 ${x1-90} 130 L${x0+90} 130 Q${x0+75} 130 ${x0+60} 138 L${x0+28} 138 Q${x0} 138 ${x0} 120Z" fill="${body}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>`;
+  xs.forEach((x,i)=>{
+    const c=byK[S.bands[i]],on=i===S.sel,edge=x<x0+60||x>x1-60-w,top=edge?32:40,bot=edge?138:130;
+    h+=`<g class="band" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. bant: ${c.n}">
+      <rect x="${x-14}" y="10" width="${w+28}" height="150" fill="transparent"/>
+      <rect x="${x}" y="${top}" width="${w}" height="${bot-top}" fill="${c.h}" stroke="rgba(0,0,0,.3)"/>
+      ${on?`<path d="M${x+w/2-9} 6 L${x+w/2+9} 6 L${x+w/2} 20Z" fill="#e0115f"/><rect x="${x-4}" y="${top-4}" width="${w+8}" height="${bot-top+8}" fill="none" stroke="#e0115f" stroke-width="3" rx="3"/>`:''}
+      <text x="${x+w/2}" y="164" fill="#cfe0d6" font-size="14" text-anchor="middle" font-family="IBM Plex Sans">${i+1}</text></g>`;
+  });
+  svg.innerHTML=h;
+  svg.querySelectorAll('.band').forEach(g=>{const f=()=>{S.sel=+g.dataset.i;renderColor()};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+}
+function drawPal(){
+  const role=ROLES[S.mode][S.sel],cur=S.bands[S.sel];
+  $('palT').textContent=`${S.sel+1}. bant · ${RN[role]}`;
+  $('palP').textContent=role==='d'?'Hangi rakam? Rengine dokun.':role==='m'?'Kaç sıfır eklenecek? Rengine dokun.':role==='tc'?'Sıcaklık katsayısı (ppm/K).':'Hassasiyet bandı, genelde biraz ayrık durur.';
+  $('sw').innerHTML=C.map(c=>{
+    const can=ok(role,c),sub=!can?'':role==='d'?c.d:role==='m'?'×'+(c.m>=1?fmt(c.m,'Ω').replace(/ ?Ω/,''):c.m):role==='t'||role==='l'?'±'+(c.t??c.l)+'%':c.tc+' ppm';
+    return `<button data-k="${c.k}" aria-pressed="${c.k===cur}" ${can?'':'disabled'}><i style="background:${c.h}"></i>${c.n}<small>${sub}</small></button>`;
+  }).join('');
+  $('sw').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.bands[S.sel]=b.dataset.k;if(S.sel<S.bands.length-1)S.sel++;renderColor()});
+}
+function drawVal(){
+  const r=calc();
+  $('vOut').textContent=fmt(r.v,r.unit);
+  $('tOut').textContent=r.tol!=null?'±'+r.tol+'%':'';
+  const lo=r.v*(1-(r.tol||0)/100),hi=r.v*(1+(r.tol||0)/100);
+  const f=[['Aralık',fmt(lo,r.unit)+' – '+fmt(hi,r.unit)]];
+  if(r.tc!=null)f.push(['Sıcaklık katsayısı',r.tc+' ppm/K']);
+  if(r.unit==='Ω'){
+    const sig=+(r.digits.replace(/^0+/,'')||0);let two=sig;while(two>=100)two/=10;
+    const isE=E24.includes(two);
+    f.push(['Standart seri',isE?'E24 değeri':(r.digits.length===3?'E96/E192 olabilir':'Standart dışı')]);
+  }
+  f.push(['Renkler',S.bands.map(k=>byK[k].n).join(' · ')]);
+  $('facts').innerHTML=f.map(([a,b])=>`<div><small>${esc(a)}</small><strong>${esc(b)}</strong></div>`).join('');
+}
+const QV={Ω:['10','100','220','330','470','1k','2.2k','4.7k','10k','47k','100k','1M'],H:['1','4.7','10','22','47','100','220','470','1m']};
+function drawQuick(){const u=S.mode==='L'?'H':'Ω';$('quick').innerHTML=QV[u].map(q=>`<button type="button" data-q="${q}">${q}${u==='H'?(q.endsWith('m')?'H':' µH'):'Ω'}</button>`).join('');
+  $('quick').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('revIn').value=b.dataset.q;if(setValue(parseVal(b.dataset.q))){S.sel=0;renderColor()}});
+  $('revIn').placeholder=S.mode==='L'?'µH cinsinden, ör. 10, 4.7, 1m':'ör. 4.7k, 220, 1M'}
+function setModeBtns(){document.querySelectorAll('#modes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===S.mode))}
+function renderColor(){drawRes();drawPal();drawVal();drawQuick();setModeBtns()}
+
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{
+  const m=b.dataset.m;if(m===S.mode)return;
+  const old=calc();S.mode=m;S.bands=[...DEF[m]];S.sel=0;
+  if(m!=='L'&&old.unit==='Ω')setValue(old.v);
+  renderColor();
+});
+function parseVal(s){
+  s=String(s).trim().replace(',','.').replace(/\s|Ω|ohm/gi,'');
+  const m=s.match(/^(\d*\.?\d*)([rkmgRKMGuµn]?)(\d*)$/);if(!m||(!m[1]&&!m[3]))return null;
+  const mul={'':1,r:1,R:1,k:1e3,K:1e3,m:S.mode==='L'?1e3:1e6,M:1e6,g:1e9,G:1e9,u:1,'µ':1,n:1e-3}[m[2]];
+  const num=parseFloat((m[1]||'0')+(m[3]?(m[1].includes('.')?m[3]:'.'+m[3]):''));
+  return isNaN(num)?null:num*mul;
+}
+function setValue(v){
+  const r=ROLES[S.mode],sig=r.filter(x=>x==='d').length;
+  if(!(v>0))return false;
+  let e=Math.floor(Math.log10(v)+1e-9)-(sig-1),m=Math.round(v/10**e);
+  if(m>=10**sig){m=Math.round(m/10);e++}
+  if(e<-2||e>9)return false;
+  const ds=String(m).padStart(sig,'0').split('');
+  const mc=C.find(c=>c.m!=null&&Math.abs(Math.log10(c.m)-e)<1e-6);if(!mc)return false;
+  let di=0;S.bands=r.map((ro,i)=>ro==='d'?C[+ds[di++]].k:ro==='m'?mc.k:S.bands[i]);
+  return true;
+}
+$('revF').onsubmit=e=>{e.preventDefault();const v=parseVal($('revIn').value),I=$('revIn');
+  if(v==null){I.setCustomValidity('Örn: 4.7k');I.reportValidity();return}
+  if(!setValue(v)){I.setCustomValidity('Bu değer bu bant sayısıyla yazılamıyor');I.reportValidity();return}
+  I.setCustomValidity('');S.sel=0;renderColor()};
+$('revIn').oninput=()=>$('revIn').setCustomValidity('');
+
+/* ================= SMD kod ================= */
+const EIA=[100,102,105,107,110,113,115,118,121,124,127,130,133,137,140,143,147,150,154,158,162,165,169,174,178,182,187,191,196,200,205,210,215,221,226,232,237,243,249,255,261,267,274,280,287,294,301,309,316,324,332,340,348,357,365,374,383,392,402,412,422,432,442,453,464,475,487,499,511,523,536,549,562,576,590,604,619,634,649,665,681,698,715,732,750,768,787,806,825,845,866,887,909,931,953,976];
+const EIAM={Z:.001,Y:.01,R:.01,X:.1,S:.1,A:1,B:10,H:100,C:100,D:1e3,E:1e4,F:1e5};
+function decodeR(c){
+  c=c.toUpperCase();
+  if(/^0+$/.test(c))return{v:0,note:'0 Ω köprü (jumper)'};
+  let m;
+  if(m=c.match(/^(\d{2})([ZYRXSABHCDEF])$/)){const n=+m[1];if(n>=1&&n<=96)return{v:EIA[n-1]*EIAM[m[2]],tol:1,note:`EIA-96 kodu: ${m[1]} = ${EIA[n-1]}, ${m[2]} = ×${EIAM[m[2]]}`}}
+  if(/^\d*R\d*$/.test(c)&&c.length>=2&&c!=='R'){return{v:parseFloat(c.replace('R','.')),note:'R ondalık noktası yerine geçer'}}
+  if(m=c.match(/^(\d{2})(\d)$/))return{v:+m[1]*10**+m[2],tol:5,note:`${m[1]} × 10^${m[2]} (3 haneli, genelde ±5%)`};
+  if(m=c.match(/^(\d{3})(\d)$/))return{v:+m[1]*10**+m[2],tol:1,note:`${m[1]} × 10^${m[2]} (4 haneli, genelde ±1%)`};
+  return null;
+}
+const CTOL={B:'±0.1 pF',C:'±0.25 pF',D:'±0.5 pF',F:'±1%',G:'±2%',J:'±5%',K:'±10%',M:'±20%',Z:'+80/−20%'};
+function decodeC(c){
+  c=c.toUpperCase();let t=null,m;
+  if(m=c.match(/^(.+?)([JKMZ])$/)){t=CTOL[m[2]];c=m[1]}
+  if(/^\d*R\d+$/.test(c))return{v:parseFloat(c.replace('R','.'))*1e-12,tol:t,note:'R ondalık nokta, pF cinsinden'};
+  if(m=c.match(/^(\d{2})(\d)$/)){const e=+m[2],mul=e===9?.1:e===8?.01:10**e;return{v:+m[1]*mul*1e-12,tol:t,note:`${m[1]} × ${e===9?'0.1':e===8?'0.01':'10^'+e} pF`}}
+  if(/^\d{1,2}$/.test(c))return{v:+c*1e-12,tol:t,note:'Doğrudan pF değeri'};
+  return null;
+}
+let SM={mode:'R',code:'103'};
+const KEYS={R:['1','2','3','R','4','5','6','A','7','8','9','B','0','C','D','E','X','Y','Z','F','⌫','Sil'],C:['1','2','3','R','4','5','6','J','7','8','9','K','0','M','⌫','Sil']};
+function drawKeys(){
+  $('keys').innerHTML=KEYS[SM.mode].map(k=>`<button data-k="${k}" class="${k==='⌫'||k==='Sil'?'op':/[A-Z]/.test(k)?'l':''}" aria-label="${k==='⌫'?'Sil (bir karakter)':k==='Sil'?'Tümünü sil':k}">${k}</button>`).join('');
+  $('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    if(k==='⌫')SM.code=SM.code.slice(0,-1);else if(k==='Sil')SM.code='';else if(SM.code.length<5)SM.code+=k;drawSmd()});
+}
+function drawSmd(){
+  const c=SM.code,isR=SM.mode==='R';
+  const body=isR?'#1d1d1d':'#c9a77a',txt=isR?'#f0f0f0':'#3a2a12';
+  $('chipSvg').innerHTML=`<rect x="0" y="0" width="360" height="170" fill="none"/><rect x="30" y="35" width="60" height="100" rx="6" fill="#c8c8c8"/><rect x="270" y="35" width="60" height="100" rx="6" fill="#c8c8c8"/><rect x="70" y="30" width="220" height="110" rx="8" fill="${body}"/><text x="180" y="102" fill="${txt}" font-size="58" font-family="Chakra Petch,sans-serif" font-weight="700" text-anchor="middle" letter-spacing="6">${esc(c||'—')}</text>`;
+  const r=c?(isR?decodeR(c):decodeC(c)):null;
+  if(!c){$('sres').innerHTML='<span class="d">Kod gir.</span>';return}
+  if(!r){$('sres').innerHTML=`<span class="big">?</span><p class="d">Bu kod tanınmadı. ${isR?'Örnekler: 103, 4R7, 1002, 01C':'Örnekler: 104, 105K, 1R5, 220'}</p>`;return}
+  const u=isR?'Ω':'F';
+  let extra='';
+  if(!isR){const pf=r.v*1e12;extra=`<div class="kv"><span>${+pf.toPrecision(4)} pF</span><span>${+(pf/1e3).toPrecision(4)} nF</span><span>${+(pf/1e6).toPrecision(4)} µF</span></div>`}
+  else if(r.v>0){extra=`<div class="kv"><button class="btn ghost" id="toColor">Renk koduna aktar</button></div>`}
+  $('sres').innerHTML=`<span class="big">${esc(fmt(r.v,u))}</span><div class="kv">${r.tol?`<span>Tolerans: ${esc(typeof r.tol==='number'?'±'+r.tol+'%':r.tol)}</span>`:''}</div><p class="d" style="margin:6px 0 0">${esc(r.note)}</p>${extra}`;
+  const tb=$('toColor');if(tb)tb.onclick=()=>{S.mode=r.tol===1?'5':'4';S.bands=[...DEF[S.mode]];setValue(r.v);if(S.mode==='4')S.bands[3]='gold';S.sel=0;renderColor();go('renk')};
+}
+document.querySelectorAll('#smdMode button').forEach(b=>b.onclick=()=>{SM.mode=b.dataset.s;SM.code=SM.mode==='R'?'103':'104';document.querySelectorAll('#smdMode button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawKeys();drawSmd()});
+
+/* ================= entegre veritabanı ================= */
+const DBRAW=`NE555|LM555|SA555|SE555|NA555|ICM7555|TLC555;555 zamanlayıcı;Entegre;Astable/monostable zamanlayıcı: flaşör, PWM, gecikme devreleri.
+NE556|LM556;556 çift zamanlayıcı;Entegre;Tek kılıfta iki adet 555.
+LM358|LM358N|LM2904;LM358 çift op-amp;Op-amp;Tek beslemeyle çalışan genel amaçlı çift işlemsel yükselteç.
+LM324|LM2902;LM324 dörtlü op-amp;Op-amp;Dört op-amp, tek besleme; sensör ve filtre devreleri.
+UA741|LM741|A741;741 op-amp;Op-amp;Klasik tekli işlemsel yükselteç (simetrik besleme).
+TL071;TL071 op-amp;Op-amp;JFET girişli, düşük gürültülü tekli op-amp.
+TL072;TL072 çift op-amp;Op-amp;JFET girişli çift op-amp, ses devrelerinde yaygın.
+TL074;TL074 dörtlü op-amp;Op-amp;JFET girişli dörtlü op-amp.
+NE5532|SA5532;NE5532 çift op-amp;Op-amp;Düşük gürültülü ses op-ampı.
+OP07;OP07 hassas op-amp;Op-amp;Düşük ofsetli hassas ölçüm op-ampı.
+LM393|LM2903;LM393 çift karşılaştırıcı;Karşılaştırıcı;İki gerilimi karşılaştırır; açık kollektör çıkış.
+LM339|LM2901;LM339 dörtlü karşılaştırıcı;Karşılaştırıcı;Dört karşılaştırıcı, açık kollektör.
+LM311;LM311 karşılaştırıcı;Karşılaştırıcı;Hızlı tekli karşılaştırıcı.
+LM386;LM386 ses yükselteci;Ses;Küçük hoparlör için düşük güçlü ses amfisi.
+TDA2030;TDA2030 ses amfisi;Ses;14–18 W ses güç yükselteci.
+TDA2050;TDA2050 ses amfisi;Ses;Yaklaşık 32 W ses güç yükselteci.
+TDA7297;TDA7297 stereo amfi;Ses;2×15 W köprü stereo ses amfisi.
+TDA7294;TDA7294 ses amfisi;Ses;100 W'a kadar DMOS ses yükselteci.
+PAM8403;PAM8403 D sınıfı amfi;Ses;5 V ile çalışan 2×3 W stereo D sınıfı amfi.
+LM7805|L7805|KA7805|MC7805|7805;7805 regülatör;Regülatör;Sabit +5 V lineer voltaj regülatörü (giriş ~7–35 V).
+LM7809|L7809|7809;7809 regülatör;Regülatör;Sabit +9 V lineer regülatör.
+LM7812|L7812|KA7812|7812;7812 regülatör;Regülatör;Sabit +12 V lineer regülatör.
+LM7815|L7815|7815;7815 regülatör;Regülatör;Sabit +15 V lineer regülatör.
+LM7905|L7905|7905;7905 regülatör;Regülatör;Sabit −5 V negatif regülatör.
+LM7912|L7912|7912;7912 regülatör;Regülatör;Sabit −12 V negatif regülatör.
+78L05|L78L05;78L05 regülatör;Regülatör;Küçük (100 mA) +5 V regülatör, TO-92 kılıf.
+LM317|LM317T;LM317 ayarlı regülatör;Regülatör;1.25–37 V ayarlanabilir pozitif lineer regülatör.
+LM337;LM337 ayarlı regülatör;Regülatör;Ayarlanabilir negatif lineer regülatör.
+AMS1117|LM1117|AMS1117-3.3|1117;AMS1117 LDO;Regülatör;Düşük düşümlü regülatör, genelde 3.3 V veya 5 V çıkış.
+HT7333|HT7333-A;HT7333 LDO;Regülatör;3.3 V çok düşük akım çeken LDO regülatör.
+LM2940;LM2940 LDO;Regülatör;Düşük düşümlü 5 V regülatör, otomotiv.
+TL431;TL431 referans;Referans;Ayarlanabilir şönt voltaj referansı; güç kaynağı geri beslemesi.
+LM2596;LM2596 buck;DC-DC;3 A düşürücü (buck) anahtarlamalı regülatör.
+LM2576;LM2576 buck;DC-DC;3 A düşürücü anahtarlamalı regülatör.
+LM2577;LM2577 boost;DC-DC;Yükseltici (boost) anahtarlamalı regülatör.
+XL6009;XL6009 boost;DC-DC;4 A yükseltici DC-DC dönüştürücü.
+MT3608;MT3608 boost;DC-DC;Küçük, 2 A yükseltici dönüştürücü.
+MC34063;MC34063 DC-DC;DC-DC;Buck/boost/inverter yapılabilen anahtarlamalı denetleyici.
+XL4015;XL4015 buck;DC-DC;5 A düşürücü dönüştürücü.
+TP4056;TP4056 şarj;Şarj;Tek hücre Li-ion/LiPo pil şarj entegresi (1 A).
+DW01|DW01A;DW01A koruma;Pil koruma;Li-ion pil aşırı şarj/deşarj/kısa devre koruması.
+FS8205|FS8205A|8205A;FS8205A çift MOSFET;MOSFET;Pil koruma devrelerinde DW01 ile kullanılan çift N-MOSFET.
+IP5306;IP5306 powerbank;Şarj;Powerbank entegresi: şarj + 5 V yükseltme.
+74HC595|SN74HC595|HC595|74HCT595;74HC595 kaydırmalı kaydedici;Lojik;Seri girişli, 8 bit paralel çıkışlı shift register; LED ve çıkış çoğaltma.
+74HC165|HC165;74HC165 kaydırmalı kaydedici;Lojik;Paralel girişli, seri çıkışlı shift register; buton okuma.
+74HC00|74LS00|HC00;74HC00 NAND;Lojik;Dört adet 2 girişli NAND kapısı.
+74HC02|74LS02;74HC02 NOR;Lojik;Dört adet 2 girişli NOR kapısı.
+74HC04|74LS04|HC04;74HC04 NOT;Lojik;Altı adet tersleyici (NOT) kapı.
+74HC08|74LS08|HC08;74HC08 AND;Lojik;Dört adet 2 girişli AND kapısı.
+74HC14|74LS14|HC14;74HC14 Schmitt NOT;Lojik;Altı adet Schmitt tetiklemeli tersleyici.
+74HC32|74LS32|HC32;74HC32 OR;Lojik;Dört adet 2 girişli OR kapısı.
+74HC86|74LS86;74HC86 XOR;Lojik;Dört adet 2 girişli XOR kapısı.
+74HC138|74LS138;74HC138 kod çözücü;Lojik;3'ten 8'e kod çözücü/demultiplexer.
+74HC245|74LS245;74HC245 tampon;Lojik;8 bit çift yönlü veri yolu tamponu.
+74HC573|74HC373|74LS373;74HC573 tutucu;Lojik;8 bit D tipi tutucu (latch).
+74HC574|74HC374;74HC574 flip-flop;Lojik;8 bit D tipi flip-flop.
+74LS47;74LS47 7-segment sürücü;Lojik;BCD'den 7 segmente kod çözücü (ortak anot).
+74HC4051|CD4051;4051 analog çoklayıcı;Lojik;8 kanallı analog multiplexer/demultiplexer.
+CD4017|HEF4017|4017;CD4017 sayıcı;Lojik;10 çıkışlı onluk sayıcı; yürüyen ışık devreleri.
+CD4011|HEF4011|4011;CD4011 NAND;Lojik;CMOS dörtlü 2 girişli NAND.
+CD4013|4013;CD4013 flip-flop;Lojik;CMOS çift D tipi flip-flop.
+CD4060|4060;CD4060 sayıcı/osilatör;Lojik;14 kademeli ikili sayıcı + osilatör.
+CD4026;CD4026 sayıcı;Lojik;7 segment sürücülü onluk sayıcı.
+CD4511|4511;CD4511 7-segment sürücü;Lojik;BCD'den 7 segmente sürücü (ortak katot).
+CD4066|4066;CD4066 analog anahtar;Lojik;Dört adet çift yönlü analog anahtar.
+ULN2003|ULN2003A;ULN2003 Darlington;Sürücü;7 kanallı Darlington dizisi; röle ve step motor (28BYJ-48) sürme.
+ULN2803|ULN2803A;ULN2803 Darlington;Sürücü;8 kanallı Darlington dizisi.
+L293D|L293;L293D motor sürücü;Motor sürücü;Çift H-köprüsü, 600 mA; küçük DC/step motorlar.
+L298N|L298;L298N motor sürücü;Motor sürücü;Çift H-köprüsü, 2 A; DC ve step motorlar.
+DRV8825;DRV8825 step sürücü;Motor sürücü;Mikro adımlı step motor sürücü (3D yazıcı, CNC).
+A4988;A4988 step sürücü;Motor sürücü;Mikro adımlı step motor sürücü.
+TB6612|TB6612FNG;TB6612FNG motor sürücü;Motor sürücü;Verimli çift MOSFET H-köprüsü, 1.2 A.
+TMC2208|TMC2209;TMC2208/2209 step sürücü;Motor sürücü;Sessiz çalışan step motor sürücü.
+ATMEGA328P|ATMEGA328|MEGA328P|328P;ATmega328P;Mikrodenetleyici;8 bit AVR; Arduino Uno/Nano'nun beyni.
+ATMEGA2560|MEGA2560;ATmega2560;Mikrodenetleyici;8 bit AVR; Arduino Mega'nın beyni.
+ATMEGA16U2|MEGA16U2;ATmega16U2;Mikrodenetleyici;Arduino Uno'da USB-seri dönüştürücü olarak kullanılır.
+ATMEGA32U4|MEGA32U4;ATmega32U4;Mikrodenetleyici;Dahili USB'li AVR; Arduino Leonardo/Pro Micro.
+ATMEGA8|MEGA8;ATmega8;Mikrodenetleyici;8 bit AVR mikrodenetleyici.
+ATMEGA16|ATMEGA32;ATmega16/32;Mikrodenetleyici;40 bacaklı 8 bit AVR mikrodenetleyici.
+ATTINY85|TINY85;ATtiny85;Mikrodenetleyici;8 bacaklı küçük AVR mikrodenetleyici.
+ATTINY13|TINY13;ATtiny13;Mikrodenetleyici;8 bacaklı çok küçük AVR.
+AT89S52|AT89C51|AT89S51;AT89S52 (8051);Mikrodenetleyici;8051 mimarili 8 bit mikrodenetleyici.
+PIC16F628|PIC16F628A;PIC16F628A;Mikrodenetleyici;18 bacaklı Microchip PIC mikrodenetleyici.
+PIC16F877|PIC16F877A;PIC16F877A;Mikrodenetleyici;40 bacaklı PIC, eğitimde çok yaygın.
+PIC12F675;PIC12F675;Mikrodenetleyici;8 bacaklı küçük PIC.
+STM32F103|STM32F103C8T6|F103C8T6;STM32F103;Mikrodenetleyici;32 bit ARM Cortex-M3; Blue Pill kartı.
+STM32F401|STM32F411;STM32F4;Mikrodenetleyici;32 bit ARM Cortex-M4; Black Pill kartı.
+RP2040;RP2040;Mikrodenetleyici;Çift çekirdekli ARM Cortex-M0+; Raspberry Pi Pico.
+ESP32|ESP32-WROOM|ESP-WROOM-32|ESP32-S3|ESP32-C3;ESP32;Wi-Fi/BT modül;Wi-Fi ve Bluetooth'lu 32 bit mikrodenetleyici.
+ESP8266|ESP-12E|ESP-12F|ESP-01|ESP8266EX;ESP8266;Wi-Fi modül;Wi-Fi'li mikrodenetleyici; NodeMCU, Wemos D1.
+CH340G|CH340C|CH340|CH341;CH340 USB-seri;USB-seri;USB'den UART'a çevirici; klon Arduino kartlarında.
+CP2102|CP2104;CP2102 USB-seri;USB-seri;Silicon Labs USB-UART köprüsü.
+FT232RL|FT232;FT232RL USB-seri;USB-seri;FTDI USB-UART çevirici.
+PL2303;PL2303 USB-seri;USB-seri;USB-seri dönüştürücü.
+MAX232|MAX3232;MAX232 RS-232;Arayüz;TTL ile RS-232 seviyeleri arasında çevirici.
+MAX485|MAX3485|SP485;MAX485 RS-485;Arayüz;RS-485 hat sürücü/alıcı.
+MCP2515;MCP2515 CAN;Arayüz;SPI arayüzlü CAN bus denetleyici.
+TJA1050|TJA1051|SN65HVD230;CAN alıcı-verici;Arayüz;CAN bus fiziksel katman alıcı-vericisi.
+MAX7219|MAX7221;MAX7219 LED sürücü;Sürücü;8 haneli 7 segment veya 8×8 LED matris sürücü.
+WS2812|WS2812B|SK6812;WS2812B adreslenebilir LED;LED;Tek hatla kontrol edilen RGB LED.
+PCF8574|PCF8574T|PCF8574A;PCF8574 I/O genişletici;Arayüz;I2C ile 8 dijital giriş/çıkış; LCD I2C adaptörlerinde.
+MCP23017;MCP23017 I/O genişletici;Arayüz;I2C ile 16 giriş/çıkış.
+PCF8591;PCF8591 ADC/DAC;Dönüştürücü;I2C 8 bit 4 kanal ADC + 1 DAC.
+ADS1115|ADS1015;ADS1115 ADC;Dönüştürücü;I2C 16 bit 4 kanal ADC.
+MCP3008;MCP3008 ADC;Dönüştürücü;SPI 10 bit 8 kanal ADC.
+MCP4725;MCP4725 DAC;Dönüştürücü;I2C 12 bit DAC.
+HX711;HX711 yük hücresi ADC;Dönüştürücü;Tartı/yük hücresi için 24 bit ADC.
+DS1307;DS1307 RTC;Saat;I2C gerçek zamanlı saat entegresi.
+DS3231;DS3231 RTC;Saat;Sıcaklık telafili, çok hassas I2C gerçek zamanlı saat.
+PCF8563;PCF8563 RTC;Saat;Düşük güçlü I2C gerçek zamanlı saat.
+DS18B20;DS18B20 sıcaklık;Sensör;Tek hatlı (1-Wire) dijital sıcaklık sensörü.
+LM35;LM35 sıcaklık;Sensör;Analog sıcaklık sensörü, 10 mV/°C.
+MPU6050|MPU-6050;MPU6050 IMU;Sensör;3 eksen ivmeölçer + 3 eksen jiroskop, I2C.
+BMP280|BME280|BMP180;BMP/BME280;Sensör;Basınç (ve BME'de nem) + sıcaklık sensörü.
+AT24C02|24C02|AT24C256|24C256|24LC256|24C32|AT24C32;24Cxx EEPROM;Hafıza;I2C seri EEPROM hafıza.
+W25Q32|W25Q64|W25Q128|25Q32|25Q64;W25Qxx Flash;Hafıza;SPI seri flash hafıza.
+NRF24L01|NRF24L01P;nRF24L01;Kablosuz;2.4 GHz kablosuz alıcı-verici.
+SX1278|SX1276|RFM95;SX127x LoRa;Kablosuz;Uzun menzilli LoRa alıcı-verici.
+PC817|EL817|LTV817;PC817 optokuplör;Optokuplör;Girişi ve çıkışı elektriksel olarak yalıtır.
+4N35|4N25;4N35 optokuplör;Optokuplör;Transistör çıkışlı optokuplör.
+MOC3021|MOC3041|MOC3063;MOC30xx opto-triyak;Optokuplör;Triyak sürmek için opto-triyak (AC yük kontrolü).
+6N137;6N137 hızlı optokuplör;Optokuplör;Yüksek hızlı lojik çıkışlı optokuplör.
+IRF540|IRF540N;IRF540N MOSFET;MOSFET;N kanal güç MOSFET'i, 100 V 33 A.
+IRFZ44|IRFZ44N;IRFZ44N MOSFET;MOSFET;N kanal güç MOSFET'i, 55 V 49 A.
+IRLZ44|IRLZ44N;IRLZ44N MOSFET;MOSFET;Lojik seviyeli N kanal MOSFET; 5 V ile tam açılır.
+IRF3205;IRF3205 MOSFET;MOSFET;N kanal, 55 V 110 A, çok düşük direnç.
+IRF9540|IRF9540N;IRF9540N MOSFET;MOSFET;P kanal güç MOSFET'i.
+IRF520;IRF520 MOSFET;MOSFET;N kanal güç MOSFET'i, 100 V 9 A.
+2N7000;2N7000 MOSFET;MOSFET;Küçük sinyal N kanal MOSFET, TO-92.
+BS170;BS170 MOSFET;MOSFET;Küçük sinyal N kanal MOSFET.
+AO3400|A09T;AO3400 MOSFET;MOSFET;SOT-23 N kanal MOSFET.
+2N2222|2N2222A|PN2222;2N2222 transistör;Transistör;Genel amaçlı NPN transistör.
+2N3904;2N3904 transistör;Transistör;Küçük sinyal NPN transistör.
+2N3906;2N3906 transistör;Transistör;Küçük sinyal PNP transistör.
+BC547|BC548|BC549;BC547 transistör;Transistör;Küçük sinyal NPN transistör.
+BC557|BC558|BC559;BC557 transistör;Transistör;Küçük sinyal PNP transistör.
+BC337;BC337 transistör;Transistör;NPN, 800 mA.
+BC327;BC327 transistör;Transistör;PNP, 800 mA.
+S8050|SS8050|J3Y;S8050 transistör;Transistör;NPN transistör (SMD kodu J3Y).
+S8550|SS8550|2TY;S8550 transistör;Transistör;PNP transistör (SMD kodu 2TY).
+S9013|S9014|S9012|S9015|S9018;S90xx transistör;Transistör;Küçük sinyal transistör ailesi.
+BD139;BD139 transistör;Transistör;Orta güç NPN transistör.
+BD140;BD140 transistör;Transistör;Orta güç PNP transistör.
+TIP120|TIP121|TIP122;TIP120 Darlington;Transistör;NPN Darlington güç transistörü.
+TIP125|TIP127;TIP127 Darlington;Transistör;PNP Darlington güç transistörü.
+TIP31|TIP31C;TIP31C transistör;Transistör;NPN güç transistörü, 3 A.
+TIP32|TIP32C;TIP32C transistör;Transistör;PNP güç transistörü, 3 A.
+TIP41|TIP41C;TIP41C transistör;Transistör;NPN güç transistörü, 6 A.
+TIP42|TIP42C;TIP42C transistör;Transistör;PNP güç transistörü, 6 A.
+2N3055;2N3055 transistör;Transistör;Klasik NPN güç transistörü, TO-3.
+MJE13005|13005;MJE13005 transistör;Transistör;Yüksek voltajlı NPN, anahtarlamalı güç kaynaklarında.
+BT136;BT136 triyak;Triyak;4 A triyak; AC dimmer ve yük kontrolü.
+BT137|BTA16|BTA12|BTA41;BTA/BT13x triyak;Triyak;AC güç kontrolü için triyak.
+1N4007|1N4001|1N4004|M7;1N400x diyot;Diyot;1 A doğrultucu diyot (SMD kodu M7).
+1N4148|LL4148|T4;1N4148 diyot;Diyot;Hızlı küçük sinyal diyotu.
+1N5819|SS14|SS34;Schottky diyot;Diyot;Düşük düşümlü Schottky diyot (1N5819, SS14/SS34).
+1N5822|1N5822|SR560;1N5822 Schottky;Diyot;3 A Schottky diyot.
+1N5408|1N5404;1N540x diyot;Diyot;3 A doğrultucu diyot.
+KBP307|KBP206|GBU808|DB107|MB10F|KBPC3510;Köprü diyot;Diyot;Tam dalga köprü doğrultucu.
+NE567|LM567;NE567 ton çözücü;Entegre;Belirli frekansı algılayan ton dekoder.
+CD4093|4093;CD4093 Schmitt NAND;Lojik;CMOS dörtlü Schmitt tetiklemeli NAND.
+LM3914;LM3914 bar grafik;Sürücü;10 LED'li gerilim göstergesi sürücüsü.
+LM2907|LM2917;LM2907 frekans-gerilim;Entegre;Frekansı gerilime çevirir (devir ölçer).
+SG3525;SG3525 PWM;PWM;PWM denetleyici; inverter ve SMPS.
+TL494;TL494 PWM;PWM;PWM denetleyici; ATX güç kaynakları, inverterler.
+UC3842|UC3843|UC3845|UC3844;UC384x PWM;PWM;Akım modlu PWM denetleyici; SMPS.
+IR2110|IR2104|IR2112;IR21xx kapı sürücü;Sürücü;Yarım köprü MOSFET/IGBT kapı sürücüsü.
+VIPER22|VIPER22A;VIPer22A;SMPS;Entegre MOSFET'li küçük güç kaynağı denetleyicisi.
+TNY266|TNY267|TNY268|TOP247;TinySwitch/TOPSwitch;SMPS;Çevrimdışı küçük güç kaynağı entegresi.
+LNK304|LNK306;LinkSwitch;SMPS;Küçük çevrimdışı güç kaynağı entegresi.
+HCF4094|CD4094;CD4094 kaydırmalı kaydedici;Lojik;8 bit seri-paralel shift register.
+LM2675;LM2675 buck;DC-DC;1 A düşürücü regülatör.
+AP2112;AP2112 LDO;Regülatör;600 mA 3.3 V LDO.
+ME6211;ME6211 LDO;Regülatör;Küçük 3.3 V LDO.
+RT9013;RT9013 LDO;Regülatör;500 mA LDO.`;
+const DB=DBRAW.split('\n').map(l=>{const[k,n,c,d]=l.split(';');return{keys:k.split('|').map(x=>x.toUpperCase().replace(/[^A-Z0-9]/g,'')),n,c,d}});
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function lookup(text){
+  const toks=new Set();
+  text.toUpperCase().split(/\n/).forEach(line=>{
+    const parts=line.split(/[^A-Z0-9\-\.]+/).map(t=>t.replace(/[^A-Z0-9]/g,'')).filter(t=>t.length>=2);
+    parts.forEach(t=>toks.add(t));for(let i=0;i<parts.length-1;i++)toks.add(parts[i]+parts[i+1]);
+  });
+  const vs=[...toks].flatMap(t=>[t,t.replace(/O/g,'0'),t.replace(/0/g,'O'),t.replace(/I|L(?=\d)/g,'1'),t.replace(/S(?=\d)/g,'5'),t.replace(/B(?=\d)/g,'8')]);
+  const hits=[];
+  DB.forEach(e=>{let best=0,by='';
+    e.keys.forEach(k=>vs.forEach(t=>{
+      if(k.length<4){if(t===k&&best<3){best=3;by=t}return}
+      if(t.includes(k)){const s=2+k.length/20;if(s>best){best=s;by=t}}
+      else if(k.length>=5&&t.length>=k.length-1){for(let i=0;i<=t.length-k.length+1;i++){const sub=t.substr(i,k.length);if(sub.length>=k.length-1&&lev(sub,k)<=1){if(1>best){best=1;by=t}break}}}
+    }));
+    if(best)hits.push({...e,score:best,by});
+  });
+  hits.sort((a,b)=>b.score-a.score);
+  const smd=[...toks].filter(t=>/^(\d{3,4}|\d*R\d+|\d{2}[ZYXABCDEFHS])$/.test(t)).map(t=>({t,r:decodeR(t)})).filter(x=>x.r);
+  return{hits:hits.slice(0,6),smd:smd.slice(0,4),toks:[...toks]};
+}
+
+/* ================= görsel ================= */
+let src=null,srcScale=1,stream=null,tool=null,sample=null,busy=false,drawing=null,lineSel=null,rectSel=null,pins=[],dets=[],detSel=-1;
+const cv=$('cv'),cx=cv.getContext('2d'),vid=$('vid');
+async function loadImage(b){
+  stopCam();
+  const img=await createImageBitmap(b);const M=2000,s=Math.min(1,M/Math.max(img.width,img.height));
+  src=document.createElement('canvas');src.width=Math.round(img.width*s);src.height=Math.round(img.height*s);
+  src.getContext('2d').drawImage(img,0,0,src.width,src.height);srcScale=img.width/src.width;
+  lineSel=rectSel=null;pins=[];dets=[];detSel=-1;clearPins();
+  $('empty').hidden=true;$('ib').hidden=false;layoutImg();
+  if(!tool)setTool('bant');else setTool(tool);
+}
+function layoutImg(){
+  if(!src)return;const ib=$('ib'),ar=src.width/src.height;
+  ib.style.width=`min(100%, ${(65*ar).toFixed(2)}vh)`;
+  const w=Math.round(ib.clientWidth*(devicePixelRatio||1));if(!w)return;
+  cv.width=w;cv.height=Math.round(w/ar);redraw();
+}
+new ResizeObserver(()=>layoutImg()).observe($('stage'));
+function redraw(){
+  if(!src)return;cx.drawImage(src,0,0,cv.width,cv.height);
+  const k=cv.width/src.width,lw=Math.max(2,cv.width/300);
+  const L=drawing&&tool==='bant'?drawing:lineSel;
+  if(L){cx.lineCap='round';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=lw*3;cx.beginPath();cx.moveTo(L.x1*k,L.y1*k);cx.lineTo(L.x2*k,L.y2*k);cx.stroke();cx.strokeStyle='#e0115f';cx.lineWidth=lw*1.4;cx.stroke();
+    [[L.x1,L.y1],[L.x2,L.y2]].forEach(([x,y])=>{cx.fillStyle='#fff';cx.beginPath();cx.arc(x*k,y*k,lw*2.2,0,7);cx.fill()})}
+  const R=drawing&&tool==='yazi'?drawing:rectSel;
+  if(R){const x=Math.min(R.x1,R.x2)*k,y=Math.min(R.y1,R.y2)*k,w=Math.abs(R.x2-R.x1)*k,h=Math.abs(R.y2-R.y1)*k;
+    cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,0,cv.width,y);cx.fillRect(0,y+h,cv.width,cv.height-y-h);cx.fillRect(0,y,x,h);cx.fillRect(x+w,y,cv.width-x-w,h);
+    cx.strokeStyle='#d39445';cx.lineWidth=lw*1.3;cx.strokeRect(x,y,w,h)}
+  if(tool==='yolo'&&dets.length){
+    const fs=Math.max(12,cv.width/45);cx.font=`700 ${fs}px "Chakra Petch",sans-serif`;cx.textBaseline='top';
+    dets.forEach((d,i)=>{const col=CCOL[d.cls%CCOL.length],on=i===detSel,[x1,y1,x2,y2]=d.box.map(v=>v*k);
+      cx.lineWidth=lw*(on?2.2:1.2);cx.strokeStyle=on?'#fff':col;cx.strokeRect(x1,y1,x2-x1,y2-y1);
+      if(on){cx.strokeStyle=col;cx.lineWidth=lw;cx.strokeRect(x1-lw*1.5,y1-lw*1.5,x2-x1+lw*3,y2-y1+lw*3)}
+      const t=String(i+1),tw=cx.measureText(t).width+fs*.5;cx.fillStyle=col;cx.fillRect(x1,Math.max(0,y1-fs*1.2),tw,fs*1.2);cx.fillStyle='#fff';cx.fillText(t,x1+fs*.25,Math.max(0,y1-fs*1.2)+fs*.1)});
+  }
+}
+function toImg(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*src.width,y:(e.clientY-r.top)/r.height*src.height}}
+cv.addEventListener('click',e=>{if(tool!=='yolo'||!dets.length)return;const p=toImg(e);let best=-1,ba=1e18;dets.forEach((d,i)=>{const[a,b,c,dd]=d.box;if(p.x>=a&&p.x<=c&&p.y>=b&&p.y<=dd){const ar=(c-a)*(dd-b);if(ar<ba){ba=ar;best=i}}});if(best>=0)focusDet(best,false)});
+cv.addEventListener('pointerdown',e=>{if(!src||(tool!=='bant'&&tool!=='yazi'))return;e.preventDefault();cv.setPointerCapture(e.pointerId);const p=toImg(e);drawing={x1:p.x,y1:p.y,x2:p.x,y2:p.y};redraw()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=toImg(e);drawing.x2=p.x;drawing.y2=p.y;redraw()});
+const endDraw=()=>{if(!drawing)return;const d=drawing;drawing=null;const len=Math.hypot(d.x2-d.x1,d.y2-d.y1);
+  if(tool==='bant'){if(len<src.width/40){redraw();return}lineSel=d;redraw();analyzeBands()}
+  else if(tool==='yazi'){rectSel=len<src.width/40?null:d;redraw();showOcrPanel()}};
+cv.addEventListener('pointerup',endDraw);cv.addEventListener('pointercancel',endDraw);
+
+$('bUp').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(f)loadImage(f);e.target.value=''};
+$('fileCam').onchange=e=>{const f=e.target.files[0];if(f)loadImage(f);e.target.value=''};
+const st=$('stage');
+st.ondragover=e=>{e.preventDefault();st.classList.add('drag')};
+st.ondragleave=()=>st.classList.remove('drag');
+st.ondrop=e=>{e.preventDefault();st.classList.remove('drag');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));if(f)loadImage(f)};
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f){go('tara');loadImage(f)}});
+$('bCam').onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    vid.srcObject=stream;await vid.play();vid.hidden=false;$('ib').hidden=true;$('empty').hidden=true;
+    $('bShot').hidden=false;$('bStop').hidden=false;$('bCam').hidden=true;
+  }catch(e){$('camNote').textContent='Canlı kamera burada açılamadı; açılan pencereden "Kamera"yı seçerek çekebilirsin.';$('fileCam').click()}
+};
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.hidden=true;$('bShot').hidden=true;$('bStop').hidden=true;$('bCam').hidden=false;if(src)$('ib').hidden=false;else $('empty').hidden=false}
+$('bStop').onclick=stopCam;
+$('bShot').onclick=async()=>{const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));loadImage(b)};
+
+function setTool(t){
+  tool=t;document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  cv.classList.toggle('draw',t==='bant'||t==='yazi');
+  clearPins();redraw();
+  if(!src){return}
+  if(t==='bant'){if(lineSel)analyzeBands();else $('res').innerHTML='<div class="howto"><b>Direncin üzerine çizgi çek</b><p>Gövdenin bir ucundan diğer ucuna, bantları dik kesecek şekilde parmağını veya fareyi sürükle. Bacakların ve arka planın üstünden geçme.</p></div>'}
+  else if(t==='yazi')showOcrPanel();
+  else if(t==='yolo'){if(dets.length&&lastOut)showDets();else showYoloPanel()}
+  else showAiPanel();
+}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>{if(!src){$('camNote').textContent='Önce bir fotoğraf yükle veya çek.';return}setTool(b.dataset.t)});
+
+/* ---------- renk bandı analizi (cihazda) ---------- */
+function lab(r,g,b){
+  const f=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+  const R=f(r),G=f(g),B=f(b);
+  let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;
+  const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=h(x);y=h(y);z=h(z);
+  return[116*y-16,500*(x-y),200*(y-z)];
+}
+const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const REF=C.map(c=>({k:c.k,lab:lab(...c.p)}));
+function classify(L){let best=null,bd=1e9;REF.forEach(r=>{const w=[.7,1,1];const d=Math.hypot((L[0]-r.lab[0])*w[0],L[1]-r.lab[1],L[2]-r.lab[2]);if(d<bd){bd=d;best=r.k}});return best}
+let bandRes=null,bandSel=-1;
+function analyzeBands(){bandRes=readBands(lineSel);bandSel=-1;showBands()}
+function readBands(L){
+  const len=Math.hypot(L.x2-L.x1,L.y2-L.y1),N=Math.max(40,Math.min(600,Math.round(len)));
+  const ux=(L.x2-L.x1)/len,uy=(L.y2-L.y1)/len,px=-uy,py=ux,half=Math.max(1,Math.round(len/90));
+  const g=src.getContext('2d',{willReadFrequently:true}),W=src.width,H=src.height;
+  const minx=Math.max(0,Math.floor(Math.min(L.x1,L.x2)-half-2)),miny=Math.max(0,Math.floor(Math.min(L.y1,L.y2)-half-2));
+  const maxx=Math.min(W,Math.ceil(Math.max(L.x1,L.x2)+half+2)),maxy=Math.min(H,Math.ceil(Math.max(L.y1,L.y2)+half+2));
+  const D=g.getImageData(minx,miny,maxx-minx,maxy-miny),dw=D.width,dh=D.height,P=D.data;
+  const rgb=[],labs=[];
+  for(let i=0;i<N;i++){
+    const t=(i+.5)/N*len;let r=0,gg=0,b=0,n=0;
+    for(let o=-half;o<=half;o++){const x=Math.round(L.x1+ux*t+px*o)-minx,y=Math.round(L.y1+uy*t+py*o)-miny;if(x<0||y<0||x>=dw||y>=dh)continue;const j=(y*dw+x)*4;r+=P[j];gg+=P[j+1];b+=P[j+2];n++}
+    n=n||1;rgb.push([r/n,gg/n,b/n]);
+  }
+  // hafif yumuşatma (medyan 3)
+  const sm=rgb.map((_,i)=>{const a=[rgb[Math.max(0,i-1)],rgb[i],rgb[Math.min(N-1,i+1)]];return[0,1,2].map(c=>a.map(x=>x[c]).sort((p,q)=>p-q)[1])});
+  sm.forEach(c=>labs.push(lab(...c)));
+  // gövde rengi: en kalabalık renk kümesi
+  let body=labs[0],bc=-1;
+  for(let i=0;i<N;i+=Math.max(1,Math.floor(N/80))){let c=0;for(let j=0;j<N;j++)if(dE(labs[i],labs[j])<14)c++;if(c>bc){bc=c;body=labs[i]}}
+  const near=labs.filter(l=>dE(l,body)<14);body=[0,1,2].map(c=>near.reduce((s,l)=>s+l[c],0)/near.length);
+  const TH=17,isB=labs.map(l=>dE(l,body)>TH);
+  // bant aralıkları
+  let runs=[],s=-1;
+  for(let i=0;i<=N;i++){if(i<N&&isB[i]){if(s<0)s=i}else if(s>=0){runs.push([s,i-1]);s=-1}}
+  const minW=Math.max(2,Math.round(N*.015));
+  runs=runs.filter(([a,b])=>b-a+1>=minW);
+  // uçlarda arka plan olabilir: ilk/son aralık çizgiye değiyorsa ve çok genişse at
+  runs=runs.filter(([a,b])=>!((a===0||b===N-1)&&(b-a+1)>N*.18));
+  // aynı renkli, çok yakın aralıkları birleştir
+  const merged=[];runs.forEach(r=>{const p=merged[merged.length-1];if(p&&r[0]-p[1]<=Math.max(2,N*.012)){p[1]=r[1]}else merged.push([...r])});
+  let bands=merged.map(([a,b])=>{const w=b-a+1,c0=a+Math.floor(w*.2),c1=b-Math.floor(w*.2);const seg=labs.slice(c0,c1+1);const m=[0,1,2].map(c=>seg.map(x=>x[c]).sort((p,q)=>p-q)[Math.floor(seg.length/2)]);return{a,b,lab:m,k:classify(m)}});
+  if(bands.length>6){bands.sort((x,y)=>(y.b-y.a)-(x.b-x.a));bands=bands.slice(0,6).sort((x,y)=>x.a-y.a)}
+  // yön: altın/gümüş sonda olmalı; ya da en geniş boşluk sondan önce
+  const tolK=k=>k==='gold'||k==='silver';
+  let rev=false;
+  if(bands.length>=3){
+    if(tolK(bands[0].k)&&!tolK(bands[bands.length-1].k))rev=true;
+    else if(!tolK(bands[bands.length-1].k)){const gaps=bands.slice(1).map((b,i)=>b.a-bands[i].b);if(gaps.length>=2&&gaps[0]>gaps[gaps.length-1]*1.5)rev=true}
+  }
+  if(rev)bands.reverse();
+  return{rgb:sm,bands,N,rev,body};
+}
+function bandsSpec(ks){
+  const n=ks.length;if(n<3)return null;
+  let mode,b;
+  if(n===3){mode='4';b=[...ks,'gold']}else if(n===4){mode='4';b=[...ks]}else if(n===5){mode='5';b=[...ks]}else{mode='6';b=ks.slice(0,6)}
+  ROLES[mode].forEach((ro,i)=>{if(!ok(ro,byK[b[i]]))b[i]=DEF[mode][i]});
+  const save=S;S={mode,bands:b,sel:0};const r=calc();S=save;
+  return{mode,bands:b,v:r.v,tol:r.tol,txt:fmt(r.v,r.unit)+(r.tol!=null?' ±'+r.tol+'%':'')};
+}
+function openInColor(ks){const sp=bandsSpec(ks);if(!sp)return false;S={mode:sp.mode,bands:sp.bands,sel:0};renderColor();go('renk');return true}
+function bandsToColor(){return openInColor(bandRes.bands.map(b=>b.k))}
+function showBands(){
+  const B=bandRes,n=B.bands.length;
+  let h=`<h2>${n?n+' bant bulundu':'Bant bulunamadı'}</h2>`;
+  h+=`<canvas class="strip" id="strip"></canvas><p class="note" style="margin:0">Çizgi boyunca ölçülen renkler; işaretli bölgeler bant olarak algılandı${B.rev?' (yön ters çevrildi: tolerans bandı sona alındı)':''}.</p>`;
+  if(n){
+    h+=`<div class="bands">${B.bands.map((b,i)=>`<button data-i="${i}" aria-pressed="${i===bandSel}"><i style="background:${byK[b.k].h}"></i>${i+1}. ${byK[b.k].n}</button>`).join('')}</div>`;
+    if(bandSel>=0)h+=`<p class="note" style="margin:0 0 6px">${bandSel+1}. bandın doğru rengini seç:</p><div class="mini">${C.map(c=>`<button data-k="${c.k}" style="background:${c.h}" aria-label="${c.n}" title="${c.n}"></button>`).join('')}</div>`;
+    else h+=`<p class="note" style="margin:0 0 10px">Yanlış okunan bir renk varsa bantlara dokunup düzelt.</p>`;
+  }
+  if(n>=3){
+    const txt=bandsSpec(B.bands.map(b=>b.k)).txt;
+    h+=`<div class="card"><small class="d">Okunan değer</small><div class="big">${esc(txt)}</div><div class="bar"><button class="btn cu" id="bToColor">Renk kodunda aç</button><button class="btn ghost" id="bRevB">Yönü çevir</button></div></div>`;
+  }else{
+    h+=`<div class="err">En az 3 bant gerekiyor. Çizgiyi sadece direncin gövdesi üzerinde, uçtan uca çekmeyi dene; ışığın parlamadığı bir açı daha iyi sonuç verir.</div>`;
+  }
+  $('res').innerHTML=h;
+  // şerit
+  const sc=$('strip'),w=sc.clientWidth*(devicePixelRatio||1)|0,hh=44*(devicePixelRatio||1)|0;sc.width=w;sc.height=hh;const g=sc.getContext('2d');
+  B.rgb.forEach((c,i)=>{g.fillStyle=`rgb(${c.map(Math.round).join(',')})`;const x0=Math.floor(i/B.N*w),x1=Math.ceil((i+1)/B.N*w);g.fillRect(x0,0,x1-x0,hh*.7)});
+  const bb=B.rev?[...B.bands].reverse():B.bands;
+  bb.forEach(b=>{g.fillStyle='#e0115f';g.fillRect(b.a/B.N*w,hh*.76,(b.b-b.a+1)/B.N*w,hh*.24)});
+  $('res').querySelectorAll('.bands button').forEach(b=>b.onclick=()=>{bandSel=+b.dataset.i===bandSel?-1:+b.dataset.i;showBands()});
+  $('res').querySelectorAll('.mini button').forEach(b=>b.onclick=()=>{B.bands[bandSel].k=b.dataset.k;bandSel=-1;showBands()});
+  const tc=$('bToColor');if(tc)tc.onclick=()=>bandsToColor();
+  const rv=$('bRevB');if(rv)rv.onclick=()=>{B.bands.reverse();B.rev=!B.rev;showBands()};
+}
+
+/* ---------- yazı okuma (OCR, cihazda) ---------- */
+let ocrP=null;
+function abs(p){return new URL(p,location.href).href}
+function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.appendChild(s)})}
+function getOCR(onP){
+  if(ocrP)return ocrP;
+  ocrP=(async()=>{
+    onP('Yazı tanıma motoru yükleniyor',.02);
+    if(!window.Tesseract)await loadScript(abs('ocr/tesseract.min.js'));
+    const res=await fetch(abs('ocr/eng.bin'));if(!res.ok)throw new Error('data');
+    const total=+res.headers.get('content-length')||2952873,rd=res.body.getReader(),parts=[];let got=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onP('Dil verisi indiriliyor',.05+.45*Math.min(1,got/total))}
+    const data=new Uint8Array(got);let o=0;parts.forEach(p=>{data.set(p,o);o+=p.length});
+    onP('Motor başlatılıyor',.55);
+    const w=await Tesseract.createWorker([{code:'eng',data}],1,{workerPath:abs('ocr/worker.min.js'),corePath:abs('ocr/'),cacheMethod:'none',gzip:true,logger:m=>{if(m.status==='recognizing text')onP('Yazı okunuyor',.6+.4*m.progress)}});
+    return w;
+  })();
+  ocrP.catch(()=>{ocrP=null});
+  return ocrP;
+}
+const OCR_GEN={tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./',tessedit_pageseg_mode:'11'};
+function prep(invert){
+  let r=null;
+  if(rectSel){const x=Math.max(0,Math.min(rectSel.x1,rectSel.x2)),y=Math.max(0,Math.min(rectSel.y1,rectSel.y2));r=[x,y,Math.min(src.width,Math.max(rectSel.x1,rectSel.x2)),Math.min(src.height,Math.max(rectSel.y1,rectSel.y2))]}
+  return prepCanvas(r||[0,0,src.width,src.height],{invert,minH:500,maxW:2400});
+}
+/* box=[x1,y1,x2,y2] src pikselinde; rot: 0/90/180/270 */
+function prepCanvas(box,{invert=false,rot=0,minH=500,maxW=2400,maxS=3}={}){
+  const x=Math.max(0,box[0]|0),y=Math.max(0,box[1]|0),w=Math.max(1,Math.min(src.width-x,Math.round(box[2]-box[0]))),h=Math.max(1,Math.min(src.height-y,Math.round(box[3]-box[1])));
+  const side=rot%180?w:h,long=rot%180?h:w;
+  const s=Math.min(maxS,Math.max(1,minH/Math.max(1,side)),maxW/Math.max(1,long));
+  const c=document.createElement('canvas'),sw=Math.max(1,Math.round(w*s)),sh=Math.max(1,Math.round(h*s));
+  c.width=rot%180?sh:sw;c.height=rot%180?sw:sh;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
+  g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.drawImage(src,x,y,w,h,-sw/2,-sh/2,sw,sh);g.setTransform(1,0,0,1,0,0);
+  const D=g.getImageData(0,0,c.width,c.height),P=D.data,hist=new Uint32Array(256);
+  for(let i=0;i<P.length;i+=4){const v=(P[i]*.299+P[i+1]*.587+P[i+2]*.114)|0;P[i]=v;hist[v]++}
+  const tot=P.length/4;let lo=0,hi=255,a=0;for(;lo<255;lo++){a+=hist[lo];if(a>tot*.02)break}a=0;for(;hi>0;hi--){a+=hist[hi];if(a>tot*.02)break}
+  const k=255/Math.max(1,hi-lo);
+  for(let i=0;i<P.length;i+=4){let v=Math.max(0,Math.min(255,(P[i]-lo)*k));if(invert)v=255-v;P[i]=P[i+1]=P[i+2]=v}
+  g.putImageData(D,0,0);return c;
+}
+function showOcrPanel(){
+  $('res').innerHTML=`<div class="howto"><b>${rectSel?'Seçili alan okunacak':'Bütün görsel okunacak'}</b><p>${rectSel?'Farklı bir alan için yeniden kutu çiz.':'Daha iyi sonuç için parmağınla yazının etrafına kutu çiz.'} İlk kullanımda motor yaklaşık 7 MB indirir, sonra hızlı çalışır.</p></div><div class="bar" style="margin-top:0"><button class="btn cu" id="bOcr">Yazıyı oku</button>${rectSel?'<button class="btn ghost" id="bClr">Seçimi kaldır</button>':''}</div>`;
+  $('bOcr').onclick=runOCR;const c=$('bClr');if(c)c.onclick=()=>{rectSel=null;redraw();showOcrPanel()};
+}
+async function runOCR(){
+  if(busy)return;busy=true;
+  $('res').innerHTML='<div class="load"><div class="spin"></div><div style="flex:1"><b id="oSt">Hazırlanıyor…</b><div class="prog"><i id="oPr"></i></div></div></div>';
+  const onP=(t,p)=>{const a=$('oSt'),b=$('oPr');if(a)a.textContent=t+'…';if(b)b.style.width=Math.round(p*100)+'%'};
+  try{
+    const w=await getOCR(onP);await w.setParameters(OCR_GEN);
+    const r1=await w.recognize(prep(false));onP('Ters renkle tekrar okunuyor',.85);
+    const r2=await w.recognize(prep(true));
+    const text=[r1.data.text,r2.data.text].join('\n').replace(/[ \t]+/g,' ').trim();
+    showOcr(text);
+  }catch(e){
+    $('res').innerHTML=`<div class="err">Yazı tanıma motoru bu görünümde başlatılamadı. İnternet bağlantını kontrol edip tekrar dene; olmazsa "Tüm kart" aracını kullanabilirsin.</div><div class="bar"><button class="btn cu" id="bOcr2">Tekrar dene</button></div>`;
+    $('bOcr2').onclick=runOCR;
+  }finally{busy=false}
+}
+function showOcr(text){
+  const L=lookup(text);
+  const lines=[...new Set(text.split('\n').map(s=>s.trim()).filter(s=>s.replace(/[^A-Z0-9]/g,'').length>=2))];
+  let h=`<h2>${L.hits.length?'Eşleşen parça':'Yazı okundu'}</h2>`;
+  if(L.hits.length){
+    h+=L.hits.map((e,i)=>`<div class="card"><span class="tag">${esc(e.c)}</span>${i===0?'':'<span class="d">olası</span>'}<div style="margin-top:6px"><b style="font-size:19px">${esc(e.n)}</b></div><p class="d" style="margin:4px 0 0">${esc(e.d)}</p><p class="note" style="margin:6px 0 0">Okunan: ${esc(e.by)}</p></div>`).join('');
+  }else h+=`<p class="sum">Veritabanında eşleşen parça bulunamadı. Okunan yazıyı aşağıda görebilirsin; yazının etrafına daha dar bir kutu çizmek veya daha yakından çekmek işe yarar.</p>`;
+  if(L.smd.length&&!L.hits.length)h+=`<div class="card"><b>SMD kodu olabilir</b>${L.smd.map(s=>`<div class="kv"><strong>${esc(s.t)}</strong><span>→ ${esc(fmt(s.r.v,'Ω'))}</span></div>`).join('')}</div>`;
+  h+=`<div class="card"><b>Okunan yazı</b><p class="raw">${esc(lines.join('\n')||'(yazı bulunamadı)')}</p></div>`;
+  h+=`<div class="bar"><button class="btn ghost" id="bAgain">Yeniden oku</button>${sample?'<button class="btn ghost" id="bAsk">Yapay zekâya sor</button>':''}</div>`;
+  $('res').innerHTML=h;
+  $('bAgain').onclick=runOCR;const a=$('bAsk');if(a)a.onclick=()=>setTool('ai');
+}
+
+/* ---------- YOLO modeli (ONNX, cihazda) ---------- */
+const DEFCLS=[{id:0,name:'resistor_tht',label:'Direnç',route:'bands'},{id:1,name:'resistor_smd',label:'SMD direnç',route:'ocr_smd'},{id:2,name:'capacitor_smd',label:'SMD kondansatör',route:'none'},{id:3,name:'ic',label:'Entegre',route:'ocr_part'},{id:4,name:'electrolytic',label:'Elektrolitik kond.',route:'ocr_part'}];
+const CCOL=['#e0115f','#d39445','#2e9be0','#7c4dff','#2eb872','#ff7a00','#00bcd4','#9e9d24'];
+const CONF_TH=.25,IOU_TH=.5,IOS_TH=.8;
+let M={session:null,classes:DEFCLS,name:'',imgsz:640,nc:null},ortP=null,yMode='hizli',lastOut=null;
+const clsOf=i=>M.classes.find(c=>c.id===i)||{id:i,name:'class_'+i,label:'Sınıf '+i,route:'none'};
+const IDB={
+  db(){return new Promise((ok,no)=>{const r=indexedDB.open('komponent',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
+  async get(k){const d=await this.db();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+  async set(k,v){const d=await this.db();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})},
+  async del(k){const d=await this.db();return new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>ok();t.onerror=()=>ok()})}
+};
+async function fetchBytes(u,onP,fallbackTotal){
+  const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+  const total=+r.headers.get('content-length')||fallbackTotal||0,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onP&&onP(got,total)}
+  const out=new Uint8Array(got);let o=0;parts.forEach(p=>{out.set(p,o);o+=p.length});return out;
+}
+function loadORT(onP){
+  if(ortP)return ortP;
+  ortP=(async()=>{
+    if(!window.ort)await loadScript(abs('ort/ort.wasm.min.js'));
+    const wasm=await fetchBytes(abs('ort/ort-wasm.bin'),(g,t)=>onP&&onP('Model motoru indiriliyor',g/(t||11246032)),11246032);
+    ort.env.wasm.wasmBinary=wasm.buffer;ort.env.wasm.wasmPaths={mjs:abs('ort/ort-wasm.js')};ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+    return window.ort;
+  })();
+  ortP.catch(()=>{ortP=null});return ortP;
+}
+function normClasses(j){
+  let arr=null,imgsz=null;
+  if(Array.isArray(j))arr=j;else if(j&&Array.isArray(j.classes)){arr=j.classes;imgsz=j.imgsz}else if(j&&typeof j==='object'){const n=j.names||j;arr=Object.keys(n).filter(k=>/^\d+$/.test(k)).map(k=>({id:+k,name:String(n[k])}));imgsz=j.imgsz}
+  if(!arr||!arr.length)throw new Error('classes');
+  const guess=n=>{n=n.toLowerCase();if(/smd|chip/.test(n)&&/res/.test(n))return'ocr_smd';if(/res/.test(n))return'bands';if(/^ic$|ic_|chip|mcu|integrated|soic|qfp|dip/.test(n))return'ocr_part';if(/electro/.test(n))return'ocr_part';return'none'};
+  const cls=arr.map((c,i)=>typeof c==='string'?{id:i,name:c}:c).map((c,i)=>({id:Number.isInteger(+c.id)?+c.id:i,name:String(c.name||'class_'+i),label:String(c.label||c.name||'Sınıf '+i),route:['bands','ocr_smd','ocr_part','none'].includes(c.route)?c.route:guess(String(c.name||''))}));
+  return{cls,imgsz:Number.isInteger(+imgsz)&&+imgsz>=160&&+imgsz<=2048?+imgsz:null};
+}
+async function createSession(bytes,onP){
+  await loadORT(onP);onP&&onP('Model hazırlanıyor',1);
+  return ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+}
+async function ensureModel(onP){
+  if(M.session)return true;
+  let bytes=null,cj=null,name='';
+  try{const m=await IDB.get('model');if(m?.bytes){bytes=m.bytes;name=m.name||'model.onnx'}cj=await IDB.get('classes')}catch{}
+  if(!bytes){try{bytes=await fetchBytes(abs('models/model.bin'),(g,t)=>onP&&onP('Model indiriliyor',t?g/t:0));name='Uygulamadaki model';try{const r=await fetch(abs('models/classes.json'));if(r.ok)cj=await r.json()}catch{}}catch{bytes=null}}
+  if(!bytes)return false;
+  M.session=await createSession(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),onP);M.name=name;M.nc=null;
+  if(cj){try{const n=normClasses(cj);M.classes=n.cls;if(n.imgsz)M.imgsz=n.imgsz}catch{}}
+  return true;
+}
+function yStatus(){
+  if(!M.session)return 'Model yüklenmedi. Eğittiğin .onnx dosyasını seç; dosya telefonundan çıkmaz, bir kez seçmen yeterli.';
+  return `${M.name} · ${M.classes.length} sınıf · ${M.imgsz}px`;
+}
+function showYoloPanel(msg){
+  $('res').innerHTML=`<div class="card"><b>Model</b><p class="d" style="margin:4px 0 0" id="mSt">${esc(msg||yStatus())}</p>
+    <div class="bar"><button class="btn ${M.session?'ghost':'cu'}" id="bMdl">${M.session?'Modeli değiştir':'Model seç (.onnx)'}</button><button class="btn ghost" id="bCls">classes.json seç</button>${M.session?'<button class="btn ghost" id="bMdlDel">Kaldır</button>':''}</div>
+    <p class="note">Sınıflar: ${M.classes.map(c=>esc(c.label)).join(', ')}</p></div>
+    <div class="card"><b>Tarama</b><div class="bar" style="margin-top:8px"><div class="seg" id="ymode"><button data-y="hizli" aria-pressed="${yMode==='hizli'}">Hızlı</button><button data-y="detayli" aria-pressed="${yMode==='detayli'}">Detaylı (dilimli)</button></div>
+    <button class="btn cu" id="bYolo">Tara</button></div><p class="note">Detaylı tarama görüntüyü 640 px'lik parçalara bölerek küçük SMD parçaları yakalar, daha yavaştır.</p></div>
+    <input type="file" id="fMdl" hidden><input type="file" id="fCls" accept=".json,application/json" hidden>`;
+  $('bMdl').onclick=()=>$('fMdl').click();$('bCls').onclick=()=>$('fCls').click();
+  const del=$('bMdlDel');if(del)del.onclick=async()=>{M.session=null;M.classes=DEFCLS;M.imgsz=640;try{await IDB.del('model');await IDB.del('classes')}catch{}showYoloPanel()};
+  document.querySelectorAll('#ymode button').forEach(b=>b.onclick=()=>{yMode=b.dataset.y;document.querySelectorAll('#ymode button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('fMdl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    const st=$('mSt');st.textContent='Model yükleniyor…';
+    try{const bytes=new Uint8Array(await f.arrayBuffer());M.session=null;M.session=await createSession(bytes,(t,p)=>{st.textContent=`${t}… %${Math.round(p*100)}`});M.name=f.name;M.nc=null;try{await IDB.set('model',{name:f.name,bytes})}catch{}showYoloPanel()}
+    catch(err){showYoloPanel('Model açılamadı. Dosyanın YOLOv8/v11 ONNX dışa aktarımı olduğundan emin ol (opset 12).')}};
+  $('fCls').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const j=JSON.parse(await f.text()),n=normClasses(j);M.classes=n.cls;if(n.imgsz)M.imgsz=n.imgsz;try{await IDB.set('classes',j)}catch{}showYoloPanel()}catch{showYoloPanel('classes.json okunamadı.')}};
+  $('bYolo').onclick=runYolo;
+}
+/* letterbox + tensör */
+const tcan=document.createElement('canvas'),tg=tcan.getContext('2d',{willReadFrequently:true});
+function letterbox(sx,sy,sw,sh,S){
+  const s=Math.min(S/sw,S/sh),nw=Math.round(sw*s),nh=Math.round(sh*s),px=(S-nw)>>1,py=(S-nh)>>1;
+  tcan.width=tcan.height=S;tg.fillStyle='rgb(114,114,114)';tg.fillRect(0,0,S,S);tg.drawImage(src,sx,sy,sw,sh,px,py,nw,nh);
+  const D=tg.getImageData(0,0,S,S).data,A=S*S,f=new Float32Array(3*A);
+  for(let i=0,j=0;i<A;i++,j+=4){f[i]=D[j]/255;f[A+i]=D[j+1]/255;f[2*A+i]=D[j+2]/255}
+  return{f,s,px,py};
+}
+async function runTile(sx,sy,sw,sh){
+  const S=M.imgsz,lb=letterbox(sx,sy,sw,sh,S),sess=M.session;
+  const out=await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',lb.f,[1,3,S,S])});
+  const o=out[sess.outputNames[0]],d=o.dims,a=o.data,res=[];
+  const X=v=>(v-lb.px)/lb.s+sx,Y=v=>(v-lb.py)/lb.s+sy,clip=b=>[Math.max(sx,b[0]),Math.max(sy,b[1]),Math.min(sx+sw,b[2]),Math.min(sy+sh,b[3])];
+  if(d.length===3&&d[2]===6){
+    for(let i=0;i<d[1];i++){const b=i*6,sc=a[b+4];if(sc<CONF_TH)continue;res.push({box:clip([X(a[b]),Y(a[b+1]),X(a[b+2]),Y(a[b+3])]),score:sc,cls:a[b+5]|0})}
+  }else{
+    let Cn=d[1],N=d[2],tr=false;if(Cn>N){[Cn,N]=[N,Cn];tr=true}
+    const nc=Cn-4;M.nc=nc;const at=tr?(i,c)=>a[i*Cn+c]:(i,c)=>a[c*N+i];
+    for(let i=0;i<N;i++){let best=0,bc=0;for(let c=0;c<nc;c++){const v=at(i,4+c);if(v>best){best=v;bc=c}}if(best<CONF_TH)continue;
+      const cx_=at(i,0),cy_=at(i,1),w=at(i,2),h=at(i,3);res.push({box:clip([X(cx_-w/2),Y(cy_-h/2),X(cx_+w/2),Y(cy_+h/2)]),score:best,cls:bc})}
+  }
+  return res.filter(r=>r.box[2]-r.box[0]>2&&r.box[3]-r.box[1]>2);
+}
+function tilesFor(W,H,T,ov){
+  const step=Math.max(1,Math.round(T*(1-ov))),ax=(L)=>{const p=[];if(L<=T)return[0];for(let x=0;;x+=step){if(x+T>=L){p.push(L-T);break}p.push(x)}return p};
+  const out=[];ax(H).forEach(y=>ax(W).forEach(x=>out.push([x,y,Math.min(T,W),Math.min(T,H)])));return out;
+}
+function nms(list){
+  const area=b=>(b[2]-b[0])*(b[3]-b[1]);
+  list.sort((p,q)=>q.score-p.score);const keep=[];
+  for(const d of list){let dup=false;for(const k of keep){if(k.cls!==d.cls)continue;
+    const ix=Math.max(0,Math.min(k.box[2],d.box[2])-Math.max(k.box[0],d.box[0])),iy=Math.max(0,Math.min(k.box[3],d.box[3])-Math.max(k.box[1],d.box[1])),I=ix*iy;
+    if(I/(area(k.box)+area(d.box)-I)>IOU_TH||I/Math.min(area(k.box),area(d.box))>IOS_TH){dup=true;break}}
+    if(!dup)keep.push(d)}
+  return keep;
+}
+/* direncin ana ekseni (PCA + kalınlık profili) */
+function axisLine(box){
+  const pad=.12,bw=box[2]-box[0],bh=box[3]-box[1];
+  const x0=Math.max(0,Math.floor(box[0]-bw*pad)),y0=Math.max(0,Math.floor(box[1]-bh*pad)),x1=Math.min(src.width,Math.ceil(box[2]+bw*pad)),y1=Math.min(src.height,Math.ceil(box[3]+bh*pad));
+  const W=x1-x0,H=y1-y0;if(W<6||H<6)return null;
+  const P=src.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,W,H).data;
+  const step=Math.max(1,Math.round(Math.max(W,H)/160)),border=[];
+  for(let x=0;x<W;x+=step){border.push([x,0],[x,H-1])}for(let y=0;y<H;y+=step){border.push([0,y],[W-1,y])}
+  const L=(x,y)=>{const j=(y*W+x)*4;return lab(P[j],P[j+1],P[j+2])};
+  const bl=border.map(([x,y])=>L(x,y)),bg=[0,1,2].map(c=>bl.map(v=>v[c]).sort((p,q)=>p-q)[bl.length>>1]);
+  const pts=[];for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step)if(dE(L(x,y),bg)>22)pts.push([x,y]);
+  let mx,my,ux,uy;
+  if(pts.length<20){mx=W/2;my=H/2;if(W>=H){ux=1;uy=0}else{ux=0;uy=1}}
+  else{mx=pts.reduce((s,p)=>s+p[0],0)/pts.length;my=pts.reduce((s,p)=>s+p[1],0)/pts.length;let a=0,b=0,c=0;pts.forEach(([x,y])=>{const dx=x-mx,dy=y-my;a+=dx*dx;b+=dx*dy;c+=dy*dy});const th=.5*Math.atan2(2*b,a-c);ux=Math.cos(th);uy=Math.sin(th)}
+  // gövde: eksen boyunca en kalın bölge (bacakları dışarıda bırakır)
+  let t0=-Math.max(W,H)/2,t1=-t0;
+  if(pts.length>=20){
+    const ts=pts.map(([x,y])=>(x-mx)*ux+(y-my)*uy),lo=Math.min(...ts),hi=Math.max(...ts),NB=48,bins=new Array(NB).fill(0);
+    ts.forEach(t=>bins[Math.min(NB-1,Math.floor((t-lo)/(hi-lo+1e-6)*NB))]++);
+    const mxb=Math.max(...bins),thr=mxb*.5;let a=0,b=NB-1;while(a<NB&&bins[a]<thr)a++;while(b>0&&bins[b]<thr)b--;
+    t0=lo+(a/NB)*(hi-lo);t1=lo+((b+1)/NB)*(hi-lo);
+  }
+  const sh=(t1-t0)*.03;t0+=sh;t1-=sh;
+  return{x1:x0+mx+ux*t0,y1:y0+my+uy*t0,x2:x0+mx+ux*t1,y2:y0+my+uy*t1};
+}
+async function ocrDet(d,w){
+  const bw=d.box[2]-d.box[0],bh=d.box[3]-d.box[1],pad=Math.max(2,Math.min(bw,bh)*.06);
+  const box=[d.box[0]-pad,d.box[1]-pad,d.box[2]+pad,d.box[3]+pad];
+  const g=src.getContext('2d',{willReadFrequently:true}).getImageData(Math.max(0,d.box[0]|0),Math.max(0,d.box[1]|0),Math.max(1,bw|0),Math.max(1,bh|0)).data;
+  let sum=0;for(let i=0;i<g.length;i+=16)sum+=g[i]*.299+g[i+1]*.587+g[i+2]*.114;const invert=sum/(g.length/16)<115;
+  const smd=d.route==='ocr_smd';
+  await w.setParameters(smd?{tessedit_char_whitelist:'0123456789RABCDEFXYZSHKMJ',tessedit_pageseg_mode:'7'}:{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.',tessedit_pageseg_mode:'6'});
+  const rots=smd?[0,90,180,270]:(bh>bw?[90,270]:[0,180]);
+  let best=null;
+  for(const rot of rots){
+    const c=prepCanvas(box,{invert,rot,minH:smd?110:160,maxW:1600,maxS:8});
+    const r=await w.recognize(c);const text=(r.data.text||'').toUpperCase().replace(/\s+/g,' ').trim();
+    let score=r.data.confidence||0,extra={};
+    if(smd){const tok=text.replace(/[^0-9A-Z]/g,'');const dr=tok.length>=2&&tok.length<=4?decodeR(tok):null;if(dr){score+=35;extra={smd:{code:tok,value:dr.v,txt:fmt(dr.v,'Ω'),tol:dr.tol??null}}}}
+    else{const L=lookup(text);if(L.hits.length){score+=40;const h=L.hits[0];extra={match:{ad:h.n,kategori:h.c,aciklama:h.d}}}}
+    if(!best||score>best.score)best={text,conf:Math.round(r.data.confidence||0),rot,score,...extra};
+  }
+  if(best)delete best.score;return best;
+}
+async function runYolo(){
+  if(busy||!src)return;busy=true;
+  $('res').innerHTML='<div class="load"><div class="spin"></div><div style="flex:1"><b id="ySt">Hazırlanıyor…</b><div class="prog"><i id="yPr"></i></div></div></div>';
+  const P=(t,p)=>{const a=$('ySt'),b=$('yPr');if(a)a.textContent=t+'…';if(b&&p!=null)b.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%'};
+  const tick=()=>new Promise(r=>setTimeout(r,0));
+  try{
+    if(!(await ensureModel(P))){busy=false;showYoloPanel();return}
+    const t0=performance.now();let all=[];
+    const W=src.width,H=src.height,T=M.imgsz;
+    const jobs=[[0,0,W,H]];if(yMode==='detayli'&&Math.max(W,H)>T*1.1)jobs.push(...tilesFor(W,H,T,.2));
+    for(let i=0;i<jobs.length;i++){P(jobs.length>1?`Taranıyor (${i+1}/${jobs.length})`:'Taranıyor',i/jobs.length*.6);await tick();all.push(...(await runTile(...jobs[i])))}
+    dets=nms(all).slice(0,80).map((d,i)=>({...d,id:i+1,route:clsOf(d.cls).route}));detSel=-1;redraw();
+    const tDet=performance.now()-t0;
+    // yönlendirme
+    const needOcr=dets.some(d=>d.route==='ocr_smd'||d.route==='ocr_part');let w=null;
+    if(needOcr){try{w=await getOCR((t,p)=>P(t,.6+p*.1))}catch{w=null}}
+    let nOcr=0;
+    for(let i=0;i<dets.length;i++){const d=dets[i];P(`Okunuyor (${i+1}/${dets.length})`,.7+.3*i/dets.length);await tick();
+      try{
+        if(d.route==='bands'){const L=axisLine(d.box);if(L){const r=readBands(L),ks=r.bands.map(b=>b.k),sp=bandsSpec(ks);d.bands={colors:ks,line:L,...(sp?{value:sp.v,unit:'ohm',tol:sp.tol,txt:sp.txt}:{}),reversed:r.rev}}}
+        else if((d.route==='ocr_smd'||d.route==='ocr_part')&&w&&nOcr<30){nOcr++;d.ocr=await ocrDet(d,w)}
+      }catch{}
+    }
+    lastOut=buildOut(tDet,jobs.length);showDets();
+  }catch(e){
+    $('res').innerHTML=`<div class="err">Model çalıştırılamadı${e?.message?' ('+esc(String(e.message).slice(0,120))+')':''}. Modelin YOLOv8/v11 ONNX çıktısı olduğundan emin ol.</div><div class="bar"><button class="btn ghost" id="bYb">Geri</button></div>`;
+    $('bYb').onclick=()=>showYoloPanel();
+  }finally{busy=false}
+}
+function buildOut(ms,tiles){
+  const s=srcScale,r=v=>Math.round(v*s);
+  return{image:{w:Math.round(src.width*s),h:Math.round(src.height*s)},model:{name:M.name,imgsz:M.imgsz,mode:yMode,tiles,ms:Math.round(ms)},
+    parcalar:dets.map(d=>{const c=clsOf(d.cls);return{id:d.id,cls:d.cls,name:c.name,label:c.label,score:+d.score.toFixed(3),box:d.box.map(r),box_norm:[d.box[0]/src.width,d.box[1]/src.height,d.box[2]/src.width,d.box[3]/src.height].map(v=>+v.toFixed(4)),angle:0,
+      ocr:d.ocr?{text:d.ocr.text,conf:d.ocr.conf,rot:d.ocr.rot,match:d.ocr.match||null,smd:d.ocr.smd||null}:null,
+      bands:d.bands?{colors:d.bands.colors,value:d.bands.value??null,unit:'ohm',tol:d.bands.tol??null,reversed:!!d.bands.reversed}:null,silk:null}})};
+}
+function showDets(){
+  const out=lastOut;
+  let h=`<h2>${dets.length} parça bulundu</h2><p class="sum">${esc(M.name)} · ${out.model.tiles>1?out.model.tiles+' dilim':'tek tarama'} · ${(out.model.ms/1000).toFixed(1)} sn</p><div class="list">`;
+  h+=dets.map((d,i)=>{const c=clsOf(d.cls),col=CCOL[d.cls%CCOL.length];let info='';
+    if(d.bands)info=`<span>${d.bands.colors.map(k=>`<i style="display:inline-block;width:12px;height:18px;border-radius:2px;vertical-align:middle;margin-inline-end:2px;background:${byK[k].h}"></i>`).join('')} <strong>${esc(d.bands.txt||'bant okunamadı')}</strong></span>`;
+    else if(d.ocr){info=d.ocr.match?`<span><strong>${esc(d.ocr.match.ad)}</strong> <span class="d">· yazı: ${esc(d.ocr.text)}</span></span>`:d.ocr.smd?`<span><strong>${esc(d.ocr.smd.txt)}</strong> <span class="d">· kod: ${esc(d.ocr.smd.code)}</span></span>`:`<span class="d">Yazı: ${esc(d.ocr.text||'okunamadı')}</span>`}
+    const g=Math.round(d.score*100);
+    return `<button class="item" data-i="${i}"><span class="n" style="background:${col};color:#fff">${i+1}</span><span><b>${esc(c.label)}</b> <span class="d">%${g}</span></span><span>${info}</span><span></span><span>${d.ocr?.match?`<span class="d">${esc(d.ocr.match.aciklama)}</span>`:''}</span></button>`}).join('');
+  h+=`</div>${!dets.length?'<p class="note">Hiç parça bulunamadı. Detaylı taramayı dene veya daha yakından çek.</p>':''}
+  <div id="detX"></div>
+  <div class="bar"><button class="btn ghost" id="bYAgain">Yeniden tara</button><button class="btn ghost" id="bJson">JSON'u kopyala</button></div><p class="note" id="jNote"></p>`;
+  $('res').innerHTML=h;
+  $('res').querySelectorAll('.item').forEach(it=>it.onclick=()=>focusDet(+it.dataset.i,true));
+  $('bYAgain').onclick=()=>showYoloPanel();
+  $('bJson').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(lastOut,null,2));$('jNote').textContent='JSON panoya kopyalandı.'}catch{$('jNote').textContent='Kopyalanamadı.'}};
+}
+function focusDet(i,fromList){
+  detSel=i;redraw();
+  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));
+  const d=dets[i],x=$('detX');
+  if(x){x.innerHTML=d?.bands?.colors?.length>=3?`<div class="card" style="margin-top:10px"><b>${i+1}. direnç</b><div class="bar"><button class="btn cu" id="bDetColor">Renk kodunda aç</button></div></div>`:'';
+    const b=$('bDetColor');if(b)b.onclick=()=>openInColor(d.bands.colors)}
+  if(fromList)$('stage').scrollIntoView({block:'nearest',behavior:'smooth'});else document.querySelector(`.item[data-i="${i}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
+/* ---------- yapay zekâ (isteğe bağlı) ---------- */
+let kind='oto';
+function showAiPanel(){
+  if(!sample){$('res').innerHTML='<div class="err">Yapay zekâ ile tanıma bu görünümde kullanılamıyor. Bant okuma ve yazı okuma çalışmaya devam eder.</div>';return}
+  $('res').innerHTML=`<div class="howto"><b>Tüm kartı tanı</b><p>Fotoğraftaki bütün parçaları bulur, numaralar ve ne işe yaradıklarını açıklar.</p></div>
+  <div class="bar" style="margin-top:0"><div class="seg" id="kind"><button aria-pressed="${kind==='oto'}" data-k="oto">Otomatik</button><button aria-pressed="${kind==='tek'}" data-k="tek">Tek parça</button><button aria-pressed="${kind==='pcb'}" data-k="pcb">PCB kartı</button></div><button class="btn cu" id="bGo">Tanı</button></div>`;
+  document.querySelectorAll('#kind button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('#kind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('bGo').onclick=identify;
+}
+const PROMPT=k=>`Sen deneyimli bir elektronik teknisyenisin. Ekteki fotoğraftaki elektronik parçaları tanı.
+${k==='pcb'?'Bu bir PCB kartı: üzerindeki önemli parçaları tek tek listele (en fazla 25).':k==='tek'?'Fotoğrafta tek bir parça veya modül var: onu ayrıntılı tanı.':'Fotoğraf tek parça, modül veya dolu bir PCB olabilir; buna göre davran (PCB ise en fazla 25 önemli parça).'}
+Kurallar:
+- Dirençlerde renk bantlarını oku ve değeri hesapla; SMD dirençlerde kodu çöz (ör. 103 = 10 kΩ, 4R7 = 4.7 Ω, 01C = EIA-96).
+- Kondansatörlerde değer, voltaj, tür (elektrolitik, seramik, tantal...) belirt.
+- Entegrelerde üzerindeki yazıyı aynen "kod" alanına yaz, modeli ve görevini açıkla.
+- Modüllerde (Arduino, ESP32, sensör, sürücü, güç kartı...) adını ve ne işe yaradığını açıkla.
+- Okuyamadığın değeri uydurma: "okunamadı" yaz ve güveni düşük ver.
+- "konum": parçanın merkezi, görselin sol-üst köşesinden yüzde olarak x (0-100, sağa) ve y (0-100, aşağı).
+Yalnızca şu JSON'u döndür, Türkçe:
+{"tur":"tek parça"|"modül"|"PCB","ozet":"1-2 cümle","parcalar":[{"ad":"kısa ad","kategori":"Direnç|Kondansatör|Bobin|Diyot|LED|Transistör|MOSFET|Entegre|Regülatör|Modül|Konnektör|Kristal|Röle|Sigorta|Buton/Anahtar|Sensör|Diğer","deger":"","kod":"","aciklama":"1-2 cümle","konum":{"x":0,"y":0},"guven":0}],"ipucu":""}`;
+async function identify(){
+  if(!src||!sample||busy)return;busy=true;clearPins();
+  $('res').innerHTML='<div class="load"><div class="spin"></div><div><b>İnceleniyor…</b><div class="d" style="font-size:14px">Parçalar, yazılar ve renk bantları okunuyor.</div></div></div>';
+  try{
+    const s=Math.min(1,1600/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=src.width*s|0;c.height=src.height*s|0;c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    const r=await sample.json(PROMPT(kind),{images:[blob],modelTier:'complex'});
+    showAi(r);
+  }catch(e){
+    const msg=e?.code==='rate_limited'?'Şu an çok fazla istek var, biraz bekleyip tekrar dene.':e?.code==='not_granted'?'Yapay zekâ erişimine izin verilmedi.':'Tanıma yapılamadı, tekrar deneyebilirsin.';
+    $('res').innerHTML=`<div class="err">${esc(msg)}</div>`;
+  }finally{busy=false}
+}
+function clearPins(){document.querySelectorAll('.pin').forEach(p=>p.remove())}
+function showAi(r){
+  const ps=Array.isArray(r?.parcalar)?r.parcalar:[];
+  let h=`<h2>${esc(r?.tur?String(r.tur).charAt(0).toUpperCase()+String(r.tur).slice(1):'Sonuç')} · ${ps.length} parça</h2><p class="sum">${esc(r?.ozet||'')}</p><div class="list">`;
+  h+=ps.map((p,i)=>{const g=Math.max(0,Math.min(100,+p.guven||0));return `<button class="item" data-i="${i}"><span class="n">${i+1}</span>
+    <span><b>${esc(p.ad||'Bilinmeyen parça')}</b></span>
+    <span><span class="tag">${esc(p.kategori||'Diğer')}</span>${p.deger?`<strong>${esc(p.deger)}</strong>`:''}${p.kod?` <span class="d">· yazı: ${esc(p.kod)}</span>`:''}</span>
+    <span></span><span class="d">${esc(p.aciklama||'')}</span>
+    <span></span><span><span class="conf" title="Güven %${g}"><i style="width:${g}%"></i></span></span></button>`}).join('');
+  h+='</div>';
+  if(r?.ipucu)h+=`<p class="note">${esc(r.ipucu)}</p>`;
+  if(!ps.length)h+='<p class="note">Parça bulunamadı. Daha yakından ve net bir fotoğraf dene.</p>';
+  h+='<p class="note">Görseldeki numaralar yaklaşık konumdur.</p>';
+  $('res').innerHTML=h;
+  ps.forEach((p,i)=>{const x=+p?.konum?.x,y=+p?.konum?.y;if(!(x>=0&&x<=100&&y>=0&&y<=100))return;
+    const b=document.createElement('button');b.className='pin';b.textContent=i+1;b.dataset.i=i;b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label',(i+1)+'. parça');
+    b.onclick=()=>focusItem(i,false);$('ib').appendChild(b)});
+  $('res').querySelectorAll('.item').forEach(it=>it.onclick=()=>focusItem(+it.dataset.i,true));
+}
+function focusItem(i,fromList){
+  document.querySelectorAll('.pin,.item').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));
+  const it=document.querySelector(`.item[data-i="${i}"]`);
+  if(fromList)$('stage').scrollIntoView({block:'nearest',behavior:'smooth'});else it?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
+/* ================= bağlantılar ================= */
+(async()=>{
+  try{sample=await window.claude?.use?.('sample')}catch{sample=null}
+  if(sample){try{if(!(await sample.limits())?.images)sample=null}catch{sample=null}}
+  const aiBtn=document.querySelector('#tools [data-t="ai"]');if(!sample){aiBtn.querySelector('small').textContent='bu görünümde yok'}
+  if(tool==='ai')showAiPanel();
+})();
+(async()=>{
+  try{
+    const d=await window.claude?.use?.('desktop');if(!d?.install)return;
+    const s=await d.install.state(),b=$('bInst');
+    if(s==='available'){b.hidden=false;b.textContent='Uygulama olarak yükle';b.onclick=async()=>{try{await d.install.request()}catch{}}}
+    else if(s==='installed'&&d.install.open){b.hidden=false;b.textContent='Uygulamada aç';b.onclick=()=>d.install.open()}
+  }catch{}
+})();
+
+/* ================= durum koruma ================= */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({view,mode:S.mode,bands:S.bands,sel:S.sel,sm:SM}));
+const start=d=>{
+  if(d&&ROLES[d.mode]&&Array.isArray(d.bands)&&d.bands.length===ROLES[d.mode].length&&d.bands.every(k=>byK[k]))S={mode:d.mode,bands:d.bands,sel:Math.min(d.sel|0,d.bands.length-1)};
+  if(d?.sm&&(d.sm.mode==='R'||d.sm.mode==='C')&&typeof d.sm.code==='string'){SM={mode:d.sm.mode,code:d.sm.code.slice(0,5)};document.querySelectorAll('#smdMode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===SM.mode))}
+  renderColor();drawKeys();drawSmd();
+  go(location.hash.slice(1)||d?.view||'tara');
+};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+
+<style>
+.iosd{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:end center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.iosd div{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:420px;width:100%}
+.iosd h3{font-size:20px;margin-bottom:8px}.iosd ol{margin:0 0 12px;padding-inline-start:20px;color:var(--mut)}
+.net{position:fixed;top:calc(env(safe-area-inset-top) + 56px);left:50%;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 12px;border-radius:99px}
+</style>
+<div class="net" id="netNote" hidden></div>
+<script>
+{
+const b=document.getElementById('bInst'),net=document.getElementById('netNote');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let dp=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone){b.hidden=false;b.textContent='Uygulamayı yükle'}});
+if(isIOS&&!standalone){b.hidden=false;b.textContent='Ana ekrana ekle'}
+b.addEventListener('click',async()=>{
+  if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;b.hidden=true;return}
+  if(isIOS){const d=document.createElement('div');d.className='iosd';d.innerHTML='<div role="dialog" aria-label="Ana ekrana ekle"><h3>iPhone\'a kur</h3><ol><li>Safari\'de alttaki <b>Paylaş</b> düğmesine dokun.</li><li><b>Ana Ekrana Ekle</b>\'yi seç.</li><li>Sağ üstten <b>Ekle</b>\'ye dokun.</li></ol><button class="btn cu" style="width:100%">Tamam</button></div>';d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.appendChild(d)}
+});
+addEventListener('appinstalled',()=>{b.hidden=true});
+const showNet=()=>{if(navigator.onLine){net.hidden=true}else{net.hidden=false;net.textContent='İnternet yok: cihazdaki araçlar çalışmaya devam ediyor'}};
+addEventListener('online',showNet);addEventListener('offline',showNet);showNet();
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  addEventListener('load',async()=>{try{
+    await navigator.serviceWorker.register('./sw.js');const r=await navigator.serviceWorker.ready;
+    r.active&&r.active.postMessage({type:'precache'});
+  }catch(e){}});
+}
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Komponent Tanıyıcı - çevrimdışı çalışma katmanı
-const V = 'komponent-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
+const V = 'komponent-v2';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html'];
 const BIG = [
   './ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/eng.bin',
   './ocr/tesseract-core-simd-lstm.wasm.js', './ocr/tesseract-core-lstm.wasm.js',

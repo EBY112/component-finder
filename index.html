@@ -41,9 +41,10 @@ main{padding:18px 0 calc(96px + env(safe-area-inset-bottom))}
 .vh h1{font-size:clamp(28px,4.4vw,40px)}
 .vh p{margin:4px 0 0;color:var(--mut);max-width:62ch}
 .bn{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.bn div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.bn button{border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;font-size:13px;font-weight:600;min-height:62px}
-.bn button svg{width:26px;height:26px}
+.bn div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.bn a{text-decoration:none}
+.bn button,.bn a{border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;font-size:13px;font-weight:600;min-height:62px}
+.bn a svg,.bn button svg{width:26px;height:26px}
 .bn button[aria-current=true]{color:var(--ink)}
 .bn button[aria-current=true] svg{color:var(--cu)}
 </style>
@@ -251,6 +252,7 @@ main{padding:18px 0 calc(96px + env(safe-area-inset-bottom))}
   <button data-v="tara" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Tara</button>
   <button data-v="renk" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12h3M20 12h3"/><rect x="4" y="7" width="16" height="10" rx="4"/><path d="M8 7v10M11 7v10M16 7v10"/></svg>Renk kodu</button>
   <button data-v="smd" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="8" width="14" height="8" rx="1"/><path d="M5 9H3v6h2M19 9h2v6h-2M9 12h6"/></svg>SMD kodu</button>
+  <a href="direnc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Canlı okuyucu</a>
 </div></nav>
 
 <script>
@@ -1193,7 +1195,7 @@ b.addEventListener('click',async()=>{
 addEventListener('appinstalled',()=>{b.hidden=true});
 const showNet=()=>{if(navigator.onLine){net.hidden=true}else{net.hidden=false;net.textContent='İnternet yok: cihazdaki araçlar çalışmaya devam ediyor'}};
 addEventListener('online',showNet);addEventListener('offline',showNet);showNet();
-if('serviceWorker' in navigator&&location.protocol!=='file:'){
+if('serviceWorker' in navigator&&location.protocol!=='file:'&&!window.Capacitor){
   addEventListener('load',async()=>{try{
     await navigator.serviceWorker.register('./sw.js');const r=await navigator.serviceWorker.ready;
     r.active&&r.active.postMessage({type:'precache'});

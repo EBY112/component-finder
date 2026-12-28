@@ -1,10 +1,11 @@
 // Komponent Tanıyıcı - çevrimdışı çalışma katmanı
-const V = 'komponent-v2';
+const V = 'komponent-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html'];
 const BIG = [
   './ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/eng.bin',
   './ocr/tesseract-core-simd-lstm.wasm.js', './ocr/tesseract-core-lstm.wasm.js',
-  './ort/ort.wasm.min.js', './ort/ort-wasm.js', './ort/ort-wasm.bin'
+  './ort/ort.wasm.min.js', './ort/ort-wasm.js', './ort/ort-wasm.bin',
+  './models/model.bin', './models/classes.json'
 ];
 
 self.addEventListener('install', e => {

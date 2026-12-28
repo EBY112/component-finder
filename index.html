@@ -255,6 +255,7 @@ main{padding:18px 0 calc(96px + env(safe-area-inset-bottom))}
   <a href="direnc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Canlı okuyucu</a>
 </div></nav>
 
+<script src="kamera.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -684,11 +685,14 @@ st.ondrop=e=>{e.preventDefault();st.classList.remove('drag');const f=[...e.dataT
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f){go('tara');loadImage(f)}});
 $('bCam').onclick=async()=>{
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    kam=await Kamera.ac();stream=kam.stream;
+    $('camNote').textContent=kam.af?'Otomatik netleme açık. 10–15 cm uzakta tut, netlemek için görüntüye dokun.':'Bu lens tarayıcıda otomatik netlemiyor. Bulanıksa "Fotoğraf yükle" ile telefon kamerasını kullan.';
     vid.srcObject=stream;await vid.play();vid.hidden=false;$('ib').hidden=true;$('empty').hidden=true;
     $('bShot').hidden=false;$('bStop').hidden=false;$('bCam').hidden=true;
   }catch(e){$('camNote').textContent='Canlı kamera burada açılamadı; açılan pencereden "Kamera"yı seçerek çekebilirsin.';$('fileCam').click()}
 };
+let kam=null;
+vid.addEventListener('click',e=>{if(!kam)return;const r=vid.getBoundingClientRect(),s=Math.min(r.width/vid.videoWidth,r.height/vid.videoHeight),w=vid.videoWidth*s,h=vid.videoHeight*s,x=(e.clientX-r.left-(r.width-w)/2)/w,y=(e.clientY-r.top-(r.height-h)/2)/h;if(x>=0&&x<=1&&y>=0&&y<=1)Kamera.netle(kam,x,y)});
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.hidden=true;$('bShot').hidden=true;$('bStop').hidden=true;$('bCam').hidden=false;if(src)$('ib').hidden=false;else $('empty').hidden=false}
 $('bStop').onclick=stopCam;
 $('bShot').onclick=async()=>{const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));loadImage(b)};

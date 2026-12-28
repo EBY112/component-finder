@@ -1,6 +1,6 @@
 // Komponent Tanıyıcı - çevrimdışı çalışma katmanı
-const V = 'komponent-v3';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html'];
+const V = 'komponent-v4';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html', './direnc-goz.js', './kamera.js', './model-worker.js'];
 const BIG = [
   './ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/eng.bin',
   './ocr/tesseract-core-simd-lstm.wasm.js', './ocr/tesseract-core-lstm.wasm.js',
@@ -9,7 +9,7 @@ const BIG = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(x => new Request(x, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -41,12 +41,12 @@ self.addEventListener('fetch', e => {
 
   // Sayfanın kendisi: önce ağ (güncel sürüm), yoksa önbellek
   if (same && (r.mode === 'navigate' || u.pathname.endsWith('/index.html'))) {
+    const key = u.pathname.endsWith('/direnc.html') ? './direnc.html' : './index.html';
     e.respondWith(
       fetch(r).then(res => {
-        const cp = res.clone();
-        caches.open(V).then(c => c.put('./index.html', cp));
+        if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(key, cp)); }
         return res;
-      }).catch(() => caches.match('./index.html').then(m => m || caches.match('./')))
+      }).catch(() => caches.match(key).then(m => m || caches.match('./index.html')))
     );
     return;
   }

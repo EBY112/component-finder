@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 a.btn{display:inline-block;text-decoration:none;color:inherit}
 </style>
 <header class="top">
-  <div class="ttl"><i></i><div><h1>Direnç okuyucu</h1><small id="srcTxt">KAYNAK: ÖRNEK GÖRÜNTÜ · 4 BANTLI RENK KODU</small></div></div>
+  <div class="ttl"><i></i><div><h1>Direnç okuyucu</h1><small id="srcTxt">KAYNAK: ÖRNEK GÖRÜNTÜ · 4 VE 5 BANT</small></div></div>
   <div class="acts">
     <a class="btn" href="index.html" aria-label="Komponent uygulamasına dön"><span>← Komponent</span></a>
     <span class="tag neon mono" id="tFound">0 direnç bulundu</span>
@@ -77,8 +77,14 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .cm{position:absolute;width:18px;height:18px;border:0 solid var(--neon)}
 .note{position:absolute;left:10px;top:8px;font:500 11px/14px var(--fm);letter-spacing:.04em;color:var(--ink-muted);background:rgba(5,6,10,.72);padding:2px 6px}
 .hintbox{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;color:var(--ink-muted);font:500 13px/19px var(--fd)}
+#nisan{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid var(--neon);pointer-events:none}
+#nisan[hidden]{display:none}
+.kam{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.kam label{display:flex;align-items:center;gap:10px;flex:1 1 220px;font:600 12px/16px var(--fd);letter-spacing:.08em;color:var(--ink-muted)}
+.kam label[hidden]{display:none}
+.kam input{flex:1;accent-color:var(--neon);height:44px}
 .hintbox b{display:block;color:var(--ink);font:600 15px/20px var(--fd);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
-#ov{position:absolute;inset:0}
+#ov{position:absolute;inset:0;touch-action:manipulation}
 .box{position:absolute;padding:0;border:1px solid var(--neon);background:transparent;cursor:pointer;outline:none}
 .box.on{border-width:2px;background:var(--neon-soft);box-shadow:var(--glow-soft)}
 .box.wait{border-style:dashed}
@@ -108,17 +114,24 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
         <canvas id="full" width="920" height="1192"></canvas>
         <span class="note mono" id="note">ÖRNEK GÖRÜNTÜ</span>
         <div class="hintbox" id="hint" hidden></div>
+        <i id="nisan" hidden></i>
       </div>
       <span class="cm" id="c1"></span><span class="cm" id="c2"></span><span class="cm" id="c3"></span><span class="cm" id="c4"></span>
       <div id="ov"></div>
     </div>
   </div>
   <div class="rbar">
-    <span>OKUMA YÖNÜ: <b id="dirTxt">ALTIN BANT SAĞDA</b></span>
+    <span>OKUMA YÖNÜ: <b id="dirTxt">SOLDAN SAĞA</b></span>
     <span>SEÇİLİ: <b id="selTxt">—</b></span>
     <span class="st" id="stTxt">● HAZIR</span>
   </div>
-  <p class="msg" id="msg">En iyi sonuç için dirençleri düz, tek renk bir zemine aralıklı ve yan yatık koy. Işık parlamasın.</p>
+  <div class="kam">
+    <button class="btn" id="bNet"><span>Telefon kamerasıyla çek</span></button>
+    <button class="btn" id="bLens" hidden><span>Lens değiştir</span></button>
+    <button class="btn" id="bIsik" hidden aria-pressed="false"><span>Işık</span></button>
+    <label id="zWrap" hidden>YAKINLAŞTIR <input type="range" id="zoom"></label>
+  </div>
+  <p class="msg" id="msg">Direnç kaçırılırsa üstüne dokun. En net sonuç için 10–15 cm uzaktan, yakınlaştırarak ve iyi ışıkta çek.</p>
 </section>
 
 <style>
@@ -186,6 +199,8 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 </div>
 </div>
 
+<script src="direnc-goz.js"></script>
+<script src="kamera.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -224,98 +239,48 @@ function evalBands(ks){
   return{v,t,ds,mul:mul.m,roles:ks.map((k,i)=>i<dig.length?{k,role:(i+1)+'. hane · '+C[k].d}:i===dig.length?{k,role:'Çarpan · '+multLabel(C[k].m)}:{k,role:'Tolerans · ±'+num(C[k].t)+'%'})};
 }
 
-/* ---------- renk uzayı ---------- */
-function lab(r,g,b){
-  const f=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
-  const R=f(r),G=f(g),B=f(b);
-  let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;
-  const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=h(x);y=h(y);z=h(z);
-  return[116*y-16,500*(x-y),200*(y-z)];
-}
-const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-const REF=KEYS.map(k=>({k,lab:lab(...C[k].p)}));
-function classify(L){let best=null,bd=1e9;for(const r of REF){const d=Math.hypot((L[0]-r.lab[0])*.7,L[1]-r.lab[1],L[2]-r.lab[2]);if(d<bd){bd=d;best=r.k}}return best}
-
-/* ---------- işleme tuvalleri ---------- */
-const AW=460,AH=596,FW=920,FH=1192,SW=230,SH=298,K=FW/SW;
+/* ---------- kaynak ve bulma ---------- */
+const AW=460,AH=596,FW=920,FH=1192;
 const full=$('full'),fg=full.getContext('2d',{willReadFrequently:true});
-const small=document.createElement('canvas');small.width=SW;small.height=SH;const sg=small.getContext('2d',{willReadFrequently:true});
-
-/* bant okuma: çizgi boyunca renk profili */
-function readBands(L,half){
-  const len=Math.hypot(L.x2-L.x1,L.y2-L.y1),N=Math.max(40,Math.min(500,Math.round(len)));
-  const ux=(L.x2-L.x1)/len,uy=(L.y2-L.y1)/len,px=-uy,py=ux;
-  const minx=Math.max(0,Math.floor(Math.min(L.x1,L.x2)-half-2)),miny=Math.max(0,Math.floor(Math.min(L.y1,L.y2)-half-2));
-  const maxx=Math.min(FW,Math.ceil(Math.max(L.x1,L.x2)+half+2)),maxy=Math.min(FH,Math.ceil(Math.max(L.y1,L.y2)+half+2));
-  if(maxx-minx<2||maxy-miny<2)return null;
-  const D=fg.getImageData(minx,miny,maxx-minx,maxy-miny),dw=D.width,dh=D.height,P=D.data,rgb=[];
-  for(let i=0;i<N;i++){const t=(i+.5)/N*len;let r=0,g=0,b=0,n=0;
-    for(let o=-half;o<=half;o++){const x=Math.round(L.x1+ux*t+px*o)-minx,y=Math.round(L.y1+uy*t+py*o)-miny;if(x<0||y<0||x>=dw||y>=dh)continue;const j=(y*dw+x)*4;r+=P[j];g+=P[j+1];b+=P[j+2];n++}
-    n=n||1;rgb.push([r/n,g/n,b/n])}
-  const sm=rgb.map((_,i)=>{const a=[rgb[Math.max(0,i-1)],rgb[i],rgb[Math.min(N-1,i+1)]];return[0,1,2].map(c=>a.map(x=>x[c]).sort((p,q)=>p-q)[1])});
-  const labs=sm.map(c=>lab(...c));
-  let body=labs[0],bc=-1;
-  for(let i=0;i<N;i+=Math.max(1,N/60|0)){let c=0;for(let j=0;j<N;j++)if(dE(labs[i],labs[j])<14)c++;if(c>bc){bc=c;body=labs[i]}}
-  const near=labs.filter(l=>dE(l,body)<14);body=[0,1,2].map(c=>near.reduce((s,l)=>s+l[c],0)/near.length);
-  const isB=labs.map(l=>dE(l,body)>17);
-  let runs=[],s=-1;
-  for(let i=0;i<=N;i++){if(i<N&&isB[i]){if(s<0)s=i}else if(s>=0){runs.push([s,i-1]);s=-1}}
-  const minW=Math.max(2,Math.round(N*.025));
-  runs=runs.filter(([a,b])=>b-a+1>=minW).filter(([a,b])=>!((a===0||b===N-1)&&(b-a+1)>N*.18));
-  const merged=[];runs.forEach(r=>{const p=merged[merged.length-1];if(p&&r[0]-p[1]<=Math.max(2,N*.012))p[1]=r[1];else merged.push([...r])});
-  let bands=merged.map(([a,b])=>{const w=b-a+1,c0=a+Math.floor(w*.2),c1=b-Math.floor(w*.2),seg=labs.slice(c0,c1+1);const m=[0,1,2].map(c=>seg.map(x=>x[c]).sort((p,q)=>p-q)[seg.length>>1]);return{a,b,k:classify(m)}});
-  if(bands.length>6){bands.sort((x,y)=>(y.b-y.a)-(x.b-x.a));bands=bands.slice(0,6).sort((x,y)=>x.a-y.a)}
-  const tolK=k=>k==='gold'||k==='silver';let rev=false;
-  if(bands.length>=3){
-    if(tolK(bands[0].k)&&!tolK(bands[bands.length-1].k))rev=true;
-    else if(!tolK(bands[bands.length-1].k)){const gaps=bands.slice(1).map((b,i)=>b.a-bands[i].b);if(gaps.length>=2&&gaps[0]>gaps[gaps.length-1]*1.5)rev=true}
-  }
-  const ks=bands.map(b=>b.k);if(rev)ks.reverse();
-  return{ks,rev};
+/* SRC: orijinal çözünürlükteki kaynak; k,ox,oy: kaynak → ekran çerçevesi */
+let SRC=null,ipucu=[],hedef=null;
+function toDet(f){
+  const k=SRC.k,a=f.len/2,b=f.wid/2,ex=(Math.abs(f.ux)*a+Math.abs(f.uy)*b)*k+f.wid*k*.25,ey=(Math.abs(f.uy)*a+Math.abs(f.ux)*b)*k+f.wid*k*.25,x=f.x*k+SRC.ox,y=f.y*k+SRC.oy;
+  return{box:[Math.max(0,x-ex),Math.max(0,y-ey),Math.min(FW,x+ex),Math.min(FH,y+ey)],cx:x,cy:y,ks:f.ok?f.ks:null,part:f.ks,rev:f.rev,alt:f.ok&&f.pay<1?f.alt:null};
+}
+const kirp=(x,y,w,h)=>{const R=SRC.r;w=Math.min(w,R[2]);h=Math.min(h,R[3]);return[Math.max(R[0],Math.min(R[0]+R[2]-w,x-w/2)),Math.max(R[1],Math.min(R[1]+R[3]-h,y-h/2)),w,h]};
+const yakin=(L,f)=>L.some(p=>Goz.ayni(p,f));
+/* bir noktanın çevresinde, büyüyen pencerelerle hoşgörülü arama */
+function noktada(x,y,boy){
+  let best=null;for(const m of boy){const r=kirp(x,y,m,m);
+    for(const f of Goz.scan(SRC.im,r,evalBands,{w:260,gevsek:true,min:0})){const d=Math.hypot(f.x-x,f.y-y);if(d>Math.max(f.len*.7,m*.12))continue;const q=f.n*2+(f.ok?8:0)-d/m*6;if(!best||q>best.q)best={...f,q}}
+    if(best&&best.ok)break}
+  return best;
+}
+function detect(){
+  if(!SRC)return[];
+  const live=mode==='live',L=Goz.scan(SRC.im,SRC.r,evalBands,{w:live?260:345});
+  if(!live&&mode==='image'){const[x,y,w,h]=SRC.r;for(const[a,b]of[[.3,.3],[.7,.3],[.3,.7],[.7,.7],[.5,.5]])for(const f of Goz.scan(SRC.im,kirp(x+w*a,y+h*b,w*.6,h*.6),evalBands)){const i=L.findIndex(p=>yakin([p],f));if(i<0)L.push(f);else if(f.ok&&!L[i].ok)L[i]=f}}
+  for(const b of ipucu.slice(0,live?2:12)){if(L.some(p=>Math.hypot(p.x-b.x,p.y-b.y)<Math.max(b.w,b.h)*.5))continue;const m=Math.max(b.w,b.h),f=noktada(b.x,b.y,[m*1.8]);if(f&&!yakin(L,f))L.push(f)}
+  if(live&&hedef){if(performance.now()-hedef.t>9000)hedef=null;else{const f=noktada(hedef.x,hedef.y,[SRC.r[2]*.35]);if(f&&!yakin(L,f))L.push(f)}}
+  return L.map(toDet);
 }
 
-/* direnç bulma: zemin farkı + bağlı bileşen + ana eksen */
-function detect(){
-  sg.drawImage(full,0,0,SW,SH);
-  const P=sg.getImageData(0,0,SW,SH).data,N=SW*SH,Lb=new Float32Array(N*3);
-  for(let i=0,j=0;i<N;i++,j+=4){const l=lab(P[j],P[j+1],P[j+2]);Lb[i*3]=l[0];Lb[i*3+1]=l[1];Lb[i*3+2]=l[2]}
-  const bi=[];for(let x=0;x<SW;x+=2){bi.push(x,(SH-1)*SW+x)}for(let y=0;y<SH;y+=2){bi.push(y*SW,y*SW+SW-1)}
-  const bg=[0,1,2].map(c=>bi.map(i=>Lb[i*3+c]).sort((p,q)=>p-q)[bi.length>>1]);
-  const bd=bi.map(i=>Math.hypot(Lb[i*3]-bg[0],Lb[i*3+1]-bg[1],Lb[i*3+2]-bg[2])).sort((p,q)=>p-q);
-  const T=Math.max(16,bd[bd.length>>1]*3+8);
-  let M=new Uint8Array(N);
-  for(let i=0;i<N;i++)if(Math.hypot(Lb[i*3]-bg[0],Lb[i*3+1]-bg[1],Lb[i*3+2]-bg[2])>T)M[i]=1;
-  const morph=(src,dil)=>{const o=new Uint8Array(N);for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){let v=dil?0:1;for(let dy=-1;dy<=1&&(dil?!v:v);dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;const s=xx<0||yy<0||xx>=SW||yy>=SH?0:src[yy*SW+xx];if(dil&&s){v=1;break}if(!dil&&!s){v=0;break}}o[y*SW+x]=v}return o};
-  M=morph(morph(morph(M,true),true),true);M=morph(morph(morph(M,false),false),false);
-  const lbl=new Int32Array(N),out=[];let cur=0;const st=new Int32Array(N);
-  for(let s0=0;s0<N;s0++){if(!M[s0]||lbl[s0])continue;cur++;let sp=0,n=0;st[sp++]=s0;lbl[s0]=cur;const pts=[];
-    while(sp){const p=st[--sp];pts.push(p);n++;const x=p%SW,y=p/SW|0;
-      if(x>0&&M[p-1]&&!lbl[p-1]){lbl[p-1]=cur;st[sp++]=p-1}if(x<SW-1&&M[p+1]&&!lbl[p+1]){lbl[p+1]=cur;st[sp++]=p+1}
-      if(y>0&&M[p-SW]&&!lbl[p-SW]){lbl[p-SW]=cur;st[sp++]=p-SW}if(y<SH-1&&M[p+SW]&&!lbl[p+SW]){lbl[p+SW]=cur;st[sp++]=p+SW}}
-    if(n<40||n>N*.25)continue;
-    let mx=0,my=0;for(const p of pts){mx+=p%SW;my+=p/SW|0}mx/=n;my/=n;
-    let a=0,b=0,c=0;for(const p of pts){const dx=p%SW-mx,dy=(p/SW|0)-my;a+=dx*dx;b+=dx*dy;c+=dy*dy}a/=n;b/=n;c/=n;
-    const tr=a+c,dt=Math.sqrt(Math.max(0,(a-c)**2/4+b*b)),e1=tr/2+dt,e2=Math.max(1e-3,tr/2-dt);
-    if(e1/e2<4)continue;
-    const th=.5*Math.atan2(2*b,a-c),ux=Math.cos(th),uy=Math.sin(th),vx=-uy,vy=ux;
-    const ts=new Float32Array(n),ss=new Float32Array(n);let lo=1e9,hi=-1e9;
-    pts.forEach((p,i)=>{const dx=p%SW-mx,dy=(p/SW|0)-my;ts[i]=dx*ux+dy*uy;ss[i]=dx*vx+dy*vy;if(ts[i]<lo)lo=ts[i];if(ts[i]>hi)hi=ts[i]});
-    const NB=Math.max(8,Math.ceil(hi-lo)+1),cnt=new Float32Array(NB);
-    for(let i=0;i<n;i++)cnt[Math.min(NB-1,(ts[i]-lo)|0)]++;
-    const sm=Array.from(cnt,(v,i)=>(cnt[Math.max(0,i-1)]+v+cnt[Math.min(NB-1,i+1)])/3),mxc=Math.max(...sm);
-    let bs=-1,be=-1,cs=-1;for(let i=0;i<=NB;i++){if(i<NB&&sm[i]>=mxc*.6){if(cs<0)cs=i}else if(cs>=0){if(i-cs>be-bs){bs=cs;be=i}cs=-1}}
-    const bodyLen=be-bs,bodyW=mxc;
-    if(bodyW<4||bodyLen<bodyW*1.6||bodyLen>bodyW*7)continue;
-    const t0=lo+bs,t1=lo+be;let so=0,sn=0;for(let i=0;i<n;i++)if(ts[i]>=t0&&ts[i]<=t1){so+=ss[i];sn++}so/=sn||1;
-    const cxs=mx+vx*so,cys=my+vy*so,sh=(t1-t0)*.04;
-    const line={x1:(cxs+ux*(t0+sh))*K,y1:(cys+uy*(t0+sh))*K,x2:(cxs+ux*(t1-sh))*K,y2:(cys+uy*(t1-sh))*K};
-    const hw=bodyW/2*K,corners=[[t0,-1],[t0,1],[t1,-1],[t1,1]].map(([t,sg_])=>[(cxs+ux*t)*K+vx*hw*sg_,(cys+uy*t)*K+vy*hw*sg_]);
-    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]),pad=hw*.5;
-    const box=[Math.max(0,Math.min(...xs)-pad),Math.max(0,Math.min(...ys)-pad),Math.min(FW,Math.max(...xs)+pad),Math.min(FH,Math.max(...ys)+pad)];
-    const r=readBands(line,Math.max(1,Math.round(hw*.35)));
-    out.push({box,cx:(box[0]+box[2])/2,cy:(box[1]+box[3])/2,ks:r&&r.ks.length>=3&&r.ks.length<=5&&evalBands(r.ks)?r.ks:null,rev:r?r.rev:false});
-  }
-  return out;
+/* ---------- model (arka planda) ---------- */
+let isci=null,isciHazir=false,isciBos=true,isId=0;const bekle=new Map();
+try{if(location.protocol.startsWith('http')){isci=new Worker('model-worker.js');
+  isci.onmessage=e=>{const d=e.data;if(d.hazir){isciHazir=true;if(mode==='image')modelTara();return}if(d.hata){isci.terminate();isci=null;return}const f=bekle.get(d.id);bekle.delete(d.id);f&&f(d.kutu)};isci.onerror=()=>{isci=null;isciHazir=false}}}catch(e){isci=null}
+async function modelBolge(r){
+  const m=Math.min(1,960/Math.max(r[2],r[3])),bmp=await createImageBitmap(SRC.im,Math.round(r[0]),Math.round(r[1]),Math.max(1,Math.round(r[2])),Math.max(1,Math.round(r[3])),{resizeWidth:Math.max(1,Math.round(r[2]*m)),resizeHeight:Math.max(1,Math.round(r[3]*m))});
+  return new Promise(ok=>{const id=++isId;bekle.set(id,ok);isci.postMessage({id,bmp,r},[bmp])});
+}
+async function modelTara(){
+  if(!isci||!isciHazir||!isciBos||!SRC)return;isciBos=false;const im=SRC.im;
+  try{let L=await modelBolge(SRC.r);
+    if(mode==='image'){const[x,y,w,h]=SRC.r;for(const[a,b]of[[.3,.3],[.7,.3],[.3,.7],[.7,.7]])L=L.concat(await modelBolge(kirp(x+w*a,y+h*b,w*.6,h*.6)))}
+    if(SRC&&SRC.im===im){ipucu=L;if(mode==='image'&&L.length)scanStill()}
+  }catch(e){}
+  isciBos=true;
 }
 
 /* ---------- takip ve kararlılık ---------- */
@@ -327,7 +292,7 @@ function update(dets,still){
     let best=null,bdist=1e9;
     for(const t of tracks){if(t.hit)continue;const dist=Math.hypot(t.cx-d.cx,t.cy-d.cy),lim=Math.max(d.box[2]-d.box[0],d.box[3]-d.box[1])*.6;if(dist<lim&&dist<bdist){bdist=dist;best=t}}
     if(!best){best={id:nextId++,hist:[],miss:0};tracks.push(best)}
-    Object.assign(best,{cx:d.cx,cy:d.cy,box:d.box,hit:true,miss:0});
+    Object.assign(best,{cx:d.cx,cy:d.cy,box:d.box,part:d.part,alt:d.alt,hit:true,miss:0});
     if(d.ks){best.hist.push({ks:d.ks,rev:d.rev});if(best.hist.length>10)best.hist.shift()}
   }
   tracks.forEach(t=>{if(!t.hit)t.miss++});
@@ -340,7 +305,7 @@ function update(dets,still){
     const ev=evalBands(ks);if(!ev)continue;
     const agree=t.hist.filter(h=>h.ks.join()===ks.join()).length;
     const revs=grp.filter(h=>h.rev).length>grp.length/2;
-    t.read={ks,ev,rev:revs,conf:agree/t.hist.length,frames:t.hist.length,ok:still||(t.hist.length>=3&&agree/t.hist.length>=.5)};
+    t.read={alt:t.alt&&Math.abs(t.alt/ev.v-1)>.01?t.alt:null,ks,ev,rev:revs,conf:agree/t.hist.length,frames:t.hist.length,ok:still||(t.hist.length>=3&&agree/t.hist.length>=.5)};
   }
 }
 
@@ -360,6 +325,7 @@ function layout(){
 }
 new ResizeObserver(layout).observe($('sw'));
 
+const BEK=t=>mode==='live'?'OKUNUYOR…':(t.part&&t.part.length?t.part.length+' BANT SEÇİLDİ':'BANTLAR SEÇİLMİYOR');
 function visible(){return tracks.filter(t=>t.miss===0||(mode!=='live'&&t.box)).sort((a,b)=>(a.cy-b.cy)||(a.cx-b.cx))}
 function render(){
   const vis=visible();
@@ -371,7 +337,7 @@ function render(){
   vis.forEach((t,i)=>{
     const on=t.id===sel,x1=AX+t.box[0]*k,y1=AY+t.box[1]*k,x2=AX+t.box[2]*k,y2=AY+t.box[3]*k,w=x2-x1,hh=y2-y1;
     const name='R'+(i+1),rd=t.read&&t.read.ok?t.read:null,val=rd?fmtOhm(rd.ev.v):null;
-    const tg=compact?(name+(val?' · '+val:'')):name;
+    const tg=compact?(name+(val?' · '+val+(rd.alt?' ?':''):'')):name;
     h+=`<button class="box${on?' on':''}${rd?'':' wait'}" data-id="${t.id}" aria-label="${name}${val?', '+val:', okunuyor'}" style="left:${x1}px;top:${y1}px;width:${w}px;height:${hh}px">`+
       `<s style="left:-3px;top:-3px;border-top-width:3px;border-left-width:3px"></s><s style="right:-3px;top:-3px;border-top-width:3px;border-right-width:3px"></s><s style="left:-3px;bottom:-3px;border-bottom-width:3px;border-left-width:3px"></s><s style="right:-3px;bottom:-3px;border-bottom-width:3px;border-right-width:3px"></s>`+
       `<span class="tg">${tg}</span></button>`;
@@ -388,7 +354,7 @@ function render(){
         svg+=`<path d="M${bx} ${o.cy}H${kx}L${dxe} ${o.ly}H${ex}" fill="none" stroke="var(--neon)" stroke-width="${o.on?2:1}" stroke-linejoin="miter" stroke-linecap="square"/>`+
           `<rect x="${bx-2.5}" y="${o.cy-2.5}" width="5" height="5" fill="var(--neon)"/><rect x="${ex-3.5}" y="${o.ly-3.5}" width="7" height="7" fill="var(--neon)"/>`;
         const lx=L?60:735,al=L?'flex-start':'flex-end';
-        h+=`<div class="lbl" style="left:${lx}px;top:${o.ly-38}px;justify-content:${al}">${o.rd?`<b>${o.val}</b><span>±${num(o.rd.ev.t)}%</span>`:`<b class="w">OKUNUYOR…</b>`}</div>`+
+        h+=`<div class="lbl" style="left:${lx}px;top:${o.ly-38}px;justify-content:${al}">${o.rd?`<b>${o.val}</b><span>±${num(o.rd.ev.t)}%</span>`:`<b class="w">${BEK(o.t)}</b>`}</div>`+
            `<div class="sub" style="left:${lx}px;top:${o.ly+7}px;text-align:${L?'left':'right'}">${o.rd?o.rd.ks.map(k=>TR(C[k].n)).join(' · '):'—'}</div>`;
       }
     }
@@ -400,35 +366,54 @@ function render(){
   $('tRead').textContent=nRead+' / '+vis.length+' okundu';
   $('pCnt').textContent=String(nRead);
   const hint=$('hint');
-  if(!vis.length&&(mode==='live'||mode==='image')){hint.hidden=false;hint.innerHTML='<b>Direnç aranıyor</b>Dirençleri düz, tek renk bir zemine yan yatık koy ve kamerayı 15–25 cm uzaktan tut.'}else hint.hidden=true;
+  if(!vis.length&&(mode==='live'||mode==='image')){hint.hidden=false;hint.innerHTML='<b>Direnç aranıyor</b>Direnç görüntüde ama kutu çıkmadıysa üstüne dokun, orada arasın.'}else hint.hidden=true;
   const si=vis.findIndex(t=>t.id===sel),st=si>=0?vis[si]:null,rd=st&&st.read&&st.read.ok?st.read:null;
   $('selTxt').textContent=st?'R'+(si+1):'—';$('pSel').textContent=st?'R'+(si+1):'—';
-  $('dirTxt').textContent=rd&&rd.rev?'ALTIN BANT SOLDA · TERSTEN OKUNDU':'ALTIN BANT SAĞDA';
+  $('dirTxt').textContent=rd&&rd.rev?'SAĞDAN SOLA':'SOLDAN SAĞA';
   if(!st)$('selBody').innerHTML='<p class="emp" style="margin:0">Görüntüde direnç bulunduğunda burada bant dökümü görünecek.</p>';
-  else if(!rd)$('selBody').innerHTML=`<div class="big"><b style="font-size:24px;color:var(--ink-muted)">OKUNUYOR…</b></div><p class="emp" style="margin:10px 0 0">Bantlar netleşene kadar kamerayı sabit tut. Gerekirse biraz yaklaş.</p>`;
+  else if(!rd)$('selBody').innerHTML=`<div class="big"><b style="font-size:24px;color:var(--ink-muted)">${BEK(st)}</b></div>${st.part&&st.part.length?`<div class="brows" style="margin-top:12px">${st.part.map((k,i)=>`<div class="brow"><i style="background:${C[k].hex}"></i><b>${C[k].n}</b><span>tahmin, kesin değil</span></div>`).join('')}</div>`:''}<p class="emp" style="margin:10px 0 0">Direnç bulundu ama değeri için en az 4 bandın net görünmesi gerekiyor. 10–15 cm uzaktan, yakınlaştırarak ve iyi ışıkta tekrar çek.</p>`;
   else{
     const e=rd.ev;
     $('selBody').innerHTML=`<div class="big"><b>${fmtOhm(e.v)}</b><span>±${num(e.t)}%</span></div>
       <div class="rng">Aralık <b>${fmtOhm(e.v*(1-e.t/100))} – ${fmtOhm(e.v*(1+e.t/100))}</b></div>
+      ${rd.alt?`<p class="emp" style="margin:0 0 12px;color:var(--warn)">Emin değilim, ${fmtOhm(rd.alt)} da olabilir. Aşağıdaki renkleri dirençle karşılaştır.</p>`:''}
       <div class="brows">${e.roles.map(r=>`<div class="brow"><i style="background:${C[r.k].hex}"></i><b>${C[r.k].n}</b><span>${r.role}</span></div>`).join('')}</div>
       <div class="frm">(${e.ds}) ${multLabel(e.mul)} = ${fmtOhm(e.v)}</div>
       ${mode==='live'?`<div class="stab"><span>KARARLILIK</span><div><i style="width:${Math.round(rd.conf*100)}%"></i></div><span>${Math.round(rd.conf*100)}% · ${rd.frames} KARE</span></div>`:''}`;
   }
-  $('rows').innerHTML=vis.length?vis.map((t,i)=>{const r=t.read&&t.read.ok?t.read:null;return `<button class="row${t.id===sel?' on':''}" data-id="${t.id}"><span class="i">R${i+1}</span>${r?`<span class="v">${fmtOhm(r.ev.v)}</span><span class="t">±${num(r.ev.t)}%</span>`:`<span class="v w">OKUNUYOR…</span>`}</button>`}).join(''):'<p class="emp" style="margin:8px 0">Henüz okunan direnç yok.</p>';
+  $('rows').innerHTML=vis.length?vis.map((t,i)=>{const r=t.read&&t.read.ok?t.read:null;return `<button class="row${t.id===sel?' on':''}" data-id="${t.id}"><span class="i">R${i+1}</span>${r?`<span class="v">${fmtOhm(r.ev.v)}</span><span class="t">±${num(r.ev.t)}%</span>`:`<span class="v w">${BEK(t)}</span>`}</button>`}).join(''):'<p class="emp" style="margin:8px 0">Henüz okunan direnç yok.</p>';
 }
-const pick=e=>{const b=e.target.closest('[data-id]');if(!b)return;sel=+b.dataset.id;render()};
+const pick=e=>{const b=e.target.closest('[data-id]');if(!b){if(e.type==='pointerdown')dokun(e);return}sel=+b.dataset.id;render()};
 $('ov').addEventListener('pointerdown',pick);$('ov').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 $('rows').addEventListener('click',pick);
 
+function dokun(e){
+  const q=$('area').getBoundingClientRect(),u=(e.clientX-q.left)/q.width,v=(e.clientY-q.top)/q.height;if(u<0||v<0||u>1||v>1||!SRC)return;
+  const x=(u*FW-SRC.ox)/SRC.k,y=(v*FH-SRC.oy)/SRC.k;if(x<0||y<0||x>SRC.w||y>SRC.h)return;
+  const i=$('nisan');i.style.left=u*100+'%';i.style.top=v*100+'%';i.hidden=false;clearTimeout(i._t);i._t=setTimeout(()=>i.hidden=true,1200);
+  if(mode==='live'){hedef={x,y,t:performance.now()};if(kam)Kamera.netle(kam,x/SRC.w,y/SRC.h);msg('O noktaya netleniyor, telefonu sabit tut.');return}
+  const f=noktada(x,y,[SRC.r[2]*.22,SRC.r[2]*.4,SRC.r[2]*.7]);
+  if(!f){msg('Dokunduğun yerde direnç seçilemedi. Biraz daha yakından ya da daha aydınlıkta çek.',true);return}
+  const d=toDet(f),eski=tracks.filter(t=>Math.hypot(t.cx-d.cx,t.cy-d.cy)>=(d.box[2]-d.box[0]+d.box[3]-d.box[1])*.25);
+  update([d],true);tracks=eski.concat(tracks);sel=tracks[tracks.length-1].id;render();msg(d.ks?'Dokunduğun direnç okundu.':'Direnç seçildi ama bantların hepsi net değil.');
+}
+
 /* ---------- kaynaklar ---------- */
+let kam=null,sure=0,sonModel=0,isik=false;
 let mode='demo',stream=null,frozen=false,lastT=0,fps=0,raf=0,srcName='';
 const vid=$('vid');
-function coverDraw(img,iw,ih){const ar=AW/AH;let sw=iw,sh=iw/ar;if(sh>ih){sh=ih;sw=ih*ar}fg.fillStyle='#0e121c';fg.fillRect(0,0,FW,FH);fg.drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,FW,FH)}
+function coverDraw(img,iw,ih,sigdir){
+  const k=(sigdir?Math.min:Math.max)(FW/iw,FH/ih),ox=(FW-iw*k)/2,oy=(FH-ih*k)/2;
+  fg.fillStyle='#0e121c';fg.fillRect(0,0,FW,FH);
+  const x=Math.max(0,-ox/k),y=Math.max(0,-oy/k),r=[x,y,Math.min(iw,FW/k),Math.min(ih,FH/k)];
+  SRC={im:img,w:iw,h:ih,k,ox,oy,r};
+  if(mode!=='live')fg.drawImage(img,ox,oy,iw*k,ih*k);
+}
 function setStatus(){
   const st=$('stTxt');st.classList.toggle('off',false);
   if(mode==='live')st.textContent=frozen?'● DONDURULDU':'● CANLI · '+fps+' FPS';
   else st.textContent='● HAZIR';
-  $('srcTxt').textContent='KAYNAK: '+(mode==='live'?'CANLI KAMERA':mode==='image'?srcName:'ÖRNEK GÖRÜNTÜ')+' · 4 BANTLI RENK KODU';
+  $('srcTxt').textContent='KAYNAK: '+(mode==='live'?'CANLI KAMERA':mode==='image'?srcName:'ÖRNEK GÖRÜNTÜ')+' · 4 VE 5 BANT';
   $('note').hidden=mode!=='demo';
   $('camTxt').textContent=mode==='live'?'Kamerayı kapat':'Kamerayı aç';
   $('mainTxt').textContent=mode==='live'?(frozen?'Devam et':'Dondur'):'Yeniden tara';
@@ -438,25 +423,37 @@ function scanStill(){update(detect(),true);render();setStatus()}
 function loop(now){
   raf=requestAnimationFrame(loop);
   if(frozen||mode!=='live'||vid.readyState<2)return;
-  if(now-lastT<110)return;
+  if(now-lastT<Math.max(110,sure*1.4))return;
   const dt=now-lastT;lastT=now;fps=Math.round(1000/dt);
   coverDraw(vid,vid.videoWidth,vid.videoHeight);
-  update(detect(),false);render();setStatus();
+  const t0=performance.now();update(detect(),false);sure=performance.now()-t0;render();setStatus();
+  if(now-sonModel>900){sonModel=now;modelTara()}
 }
-async function startCam(){
+async function startCam(id){
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(!navigator.mediaDevices)throw new Error('yok');
+    kam=await Kamera.ac(id);stream=kam.stream;isik=false;
     vid.srcObject=stream;await vid.play();
-    mode='live';frozen=false;tracks=[];sel=null;setStatus();msg('Kamera açık. Dirençleri görüntüye al; değerler birkaç kare içinde netleşir.');
+    mode='live';frozen=false;tracks=[];sel=null;ipucu=[];hedef=null;setStatus();
+    const z=kam.caps.zoom,zi=$('zoom');$('zWrap').hidden=!(z&&z.max>z.min);
+    if(z){zi.min=z.min;zi.max=Math.min(z.max,8);zi.step=z.step||.1;zi.value=kam.track.getSettings().zoom||z.min}
+    $('bIsik').hidden=!kam.caps.torch;$('bIsik').setAttribute('aria-pressed','false');
+    Kamera.lensler().then(l=>{$('bLens').hidden=l.length<2});
+    msg(kam.af?'Otomatik netleme açık. 10–15 cm uzakta tut, yaklaşmak yerine yakınlaştırmayı kullan. Netlemek için dirence dokun.':'Bu lens tarayıcıda otomatik netlemeyi desteklemiyor. "Lens değiştir"i dene ya da "Telefon kamerasıyla çek"i kullan.',!kam.af);
     cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   }catch(e){
-    msg('Canlı kamera bu görünümde açılamadı. Açılan pencereden kamerayla çekip yükleyebilirsin.',true);$('fileCam').click();
+    stopCam();mode=mode==='live'?'demo':mode;if(mode==='demo'){drawDemo();scanStill()}
+    msg('Canlı kamera açılamadı. Kamera iznini kontrol et ya da "Telefon kamerasıyla çek"i kullan.',true);
   }
 }
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}cancelAnimationFrame(raf);vid.srcObject=null}
+function stopCam(){if(stream){Kamera.stop(stream);stream=null}kam=null;cancelAnimationFrame(raf);vid.srcObject=null;['zWrap','bIsik','bLens'].forEach(i=>$(i).hidden=true)}
+$('zoom').oninput=e=>{if(kam)Kamera.set(kam.track,{zoom:+e.target.value})};
+$('bIsik').onclick=async()=>{if(kam&&await Kamera.set(kam.track,{torch:!isik})){isik=!isik;$('bIsik').setAttribute('aria-pressed',isik)}};
+$('bLens').onclick=async()=>{const l=await Kamera.lensler();if(!kam||l.length<2)return;const c=kam.track.getSettings().deviceId,n=l[(l.findIndex(d=>d.deviceId===c)+1)%l.length];stopCam();startCam(n.deviceId)};
+$('bNet').onclick=()=>$('fileCam').click();
 function msg(t,err){const m=$('msg');m.textContent=t;m.classList.toggle('err',!!err)}
 async function loadFile(f){
-  try{const img=await createImageBitmap(f);stopCam();mode='image';srcName=f.name?TR(f.name).slice(0,40):'FOTOĞRAF';coverDraw(img,img.width,img.height);scanStill();msg('Görüntü tarandı. Kutuya ya da listedeki satıra dokunarak direnci seç.')}
+  try{const img=await createImageBitmap(f);stopCam();mode='image';srcName=f.name?TR(f.name).slice(0,40):'FOTOĞRAF';ipucu=[];hedef=null;sel=null;coverDraw(img,img.width,img.height,true);scanStill();modelTara();msg(tracks.length?'Görüntü tarandı. Kaçırılan direnç varsa üstüne dokun.':'Direnç bulunamadı. Fotoğrafta direncin üstüne dokun, orada arasın.')}
   catch(e){msg('Bu dosya açılamadı. JPG veya PNG bir fotoğraf dene.',true)}
 }
 $('bUp').onclick=()=>$('file').click();
@@ -482,6 +479,7 @@ function drawDemo(){
     fg.fillStyle='rgba(0,0,0,.12)';fg.fillRect(cx-bw/2,c+bh/2-6*S,bw,6*S);
     fg.restore();
   });
+  const kop=document.createElement('canvas');kop.width=FW;kop.height=FH;kop.getContext('2d').drawImage(full,0,0);SRC={im:kop,w:FW,h:FH,k:1,ox:0,oy:0,r:[0,0,FW,FH]};ipucu=[];
 }
 
 /* ---------- dışa aktarma ---------- */

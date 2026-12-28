@@ -4,55 +4,55 @@
   {
    "id": 0,
    "name": "1-5-Volt-Battery",
-   "label": "1-5-Volt-Battery",
+   "label": "1,5 V pil",
    "route": "none"
   },
   {
    "id": 1,
    "name": "3-3-Volt-Battery",
-   "label": "3-3-Volt-Battery",
+   "label": "3,3 V pil",
    "route": "none"
   },
   {
    "id": 2,
    "name": "7-Segment-Display",
-   "label": "7-Segment-Display",
+   "label": "7 segment gösterge",
    "route": "none"
   },
   {
    "id": 3,
    "name": "9-Volt-Battery",
-   "label": "9-Volt-Battery",
+   "label": "9 V pil",
    "route": "none"
   },
   {
    "id": 4,
    "name": "Arduino-Mega",
-   "label": "Arduino-Mega",
+   "label": "Arduino Mega",
    "route": "none"
   },
   {
    "id": 5,
    "name": "Arduino-Nano",
-   "label": "Arduino-Nano",
+   "label": "Arduino Nano",
    "route": "none"
   },
   {
    "id": 6,
    "name": "Arduino-Uno",
-   "label": "Arduino-Uno",
+   "label": "Arduino Uno",
    "route": "none"
   },
   {
    "id": 7,
    "name": "BJT-Transistor",
-   "label": "BJT-Transistor",
+   "label": "Transistör (BJT)",
    "route": "ocr_part"
   },
   {
    "id": 8,
    "name": "Bluetooth-Module",
-   "label": "Bluetooth-Module",
+   "label": "Bluetooth modülü",
    "route": "none"
   },
   {
@@ -64,13 +64,13 @@
   {
    "id": 10,
    "name": "Bridge-Rectifier",
-   "label": "Bridge-Rectifier",
+   "label": "Köprü diyot",
    "route": "none"
   },
   {
    "id": 11,
    "name": "Buck-Converter",
-   "label": "Buck-Converter",
+   "label": "Düşürücü (buck) modül",
    "route": "none"
   },
   {
@@ -82,19 +82,19 @@
   {
    "id": 13,
    "name": "Capacitor-10mf",
-   "label": "Capacitor-10mf",
+   "label": "Kondansatör 10 µF",
    "route": "none"
   },
   {
    "id": 14,
    "name": "Capacitor-470mf",
-   "label": "Capacitor-470mf",
+   "label": "Kondansatör 470 µF",
    "route": "none"
   },
   {
    "id": 15,
    "name": "DC-Motor",
-   "label": "DC-Motor",
+   "label": "DC motor",
    "route": "none"
   },
   {
@@ -118,68 +118,68 @@
   {
    "id": 19,
    "name": "FT-232-USB-Serial-Module",
-   "label": "FT-232-USB-Serial-Module",
+   "label": "FT232 USB-seri modülü",
    "route": "none"
   },
   {
    "id": 20,
    "name": "Film-Capacitor",
-   "label": "Film-Capacitor",
+   "label": "Film kondansatör",
    "route": "none"
   },
   {
    "id": 21,
    "name": "Fuse",
-   "label": "Fuse",
+   "label": "Sigorta",
    "route": "none"
   },
   {
    "id": 22,
    "name": "Fuse-Base",
-   "label": "Fuse-Base",
+   "label": "Sigorta yuvası",
    "route": "none"
   },
   {
    "id": 23,
    "name": "GSM-Module",
-   "label": "GSM-Module",
+   "label": "GSM modülü",
    "route": "none"
   },
   {
    "id": 24,
    "name": "Gas-Sensor",
-   "label": "Gas-Sensor",
+   "label": "Gaz sensörü",
    "route": "none"
   },
   {
    "id": 25,
    "name": "Heat-Sink",
-   "label": "Heat-Sink",
+   "label": "Soğutucu",
    "route": "none"
   },
   {
    "id": 26,
    "name": "High-Voltage-Ceramic-Capacitor",
-   "label": "High-Voltage-Ceramic-Capacitor",
+   "label": "Yüksek voltaj seramik kond.",
    "route": "none"
   },
   {
    "id": 27,
    "name": "Humidity-Sensor",
-   "label": "Humidity-Sensor",
+   "label": "Nem sensörü",
    "route": "none"
   },
   {
    "id": 28,
    "name": "IC-Base-14-Pin",
-   "label": "IC-Base-14-Pin",
-   "route": "ocr_part"
+   "label": "14 bacaklı entegre soketi",
+   "route": "none"
   },
   {
    "id": 29,
    "name": "IC-Base-28-Pin",
-   "label": "IC-Base-28-Pin",
-   "route": "ocr_part"
+   "label": "28 bacaklı entegre soketi",
+   "route": "none"
   },
   {
    "id": 30,
@@ -191,12 +191,12 @@
    "id": 31,
    "name": "IGBT",
    "label": "IGBT",
-   "route": "none"
+   "route": "ocr_part"
   },
   {
    "id": 32,
    "name": "IR-Sensor",
-   "label": "IR-Sensor",
+   "label": "Kızılötesi sensör",
    "route": "none"
   },
   {
@@ -208,37 +208,37 @@
   {
    "id": 34,
    "name": "Keypad",
-   "label": "Keypad",
+   "label": "Tuş takımı",
    "route": "none"
   },
   {
    "id": 35,
    "name": "LCD-Display",
-   "label": "LCD-Display",
+   "label": "LCD ekran",
    "route": "none"
   },
   {
    "id": 36,
    "name": "LDR-Sensor",
-   "label": "LDR-Sensor",
+   "label": "LDR (ışık sensörü)",
    "route": "none"
   },
   {
    "id": 37,
    "name": "LED-Light",
-   "label": "LED-Light",
+   "label": "LED",
    "route": "none"
   },
   {
    "id": 38,
    "name": "Low-Voltage-Ceramic-Capacitor",
-   "label": "Low-Voltage-Ceramic-Capacitor",
+   "label": "Seramik kondansatör",
    "route": "none"
   },
   {
    "id": 39,
    "name": "MLC-Capacitor",
-   "label": "MLC-Capacitor",
+   "label": "Çok katmanlı seramik kond.",
    "route": "none"
   },
   {
@@ -250,55 +250,55 @@
   {
    "id": 41,
    "name": "Motion-Sensor",
-   "label": "Motion-Sensor",
+   "label": "Hareket sensörü (PIR)",
    "route": "none"
   },
   {
    "id": 42,
    "name": "Motor-Driver",
-   "label": "Motor-Driver",
+   "label": "Motor sürücü",
    "route": "none"
   },
   {
    "id": 43,
    "name": "NTC-Thermistor",
-   "label": "NTC-Thermistor",
+   "label": "NTC termistör",
    "route": "none"
   },
   {
    "id": 44,
    "name": "OLED-Display",
-   "label": "OLED-Display",
+   "label": "OLED ekran",
    "route": "none"
   },
   {
    "id": 45,
    "name": "Pin-Header",
-   "label": "Pin-Header",
+   "label": "Pin header",
    "route": "none"
   },
   {
    "id": 46,
    "name": "Push-Switch",
-   "label": "Push-Switch",
+   "label": "Basmalı anahtar",
    "route": "none"
   },
   {
    "id": 47,
    "name": "RFID-Scanner",
-   "label": "RFID-Scanner",
+   "label": "RFID okuyucu",
    "route": "none"
   },
   {
    "id": 48,
    "name": "Raindrops-Module",
-   "label": "Raindrops-Module",
+   "label": "Yağmur sensörü",
    "route": "none"
   },
   {
    "id": 49,
    "name": "Relay-Module",
-   "label": "Relay-Module",
+   "label": "Röle modülü",
    "route": "none"
   },
   {
@@ -310,61 +310,61 @@
   {
    "id": 51,
    "name": "Rocker-Switch",
-   "label": "Rocker-Switch",
+   "label": "Rocker anahtar",
    "route": "none"
   },
   {
    "id": 52,
    "name": "Servo-Motor",
-   "label": "Servo-Motor",
+   "label": "Servo motor",
    "route": "none"
   },
   {
    "id": 53,
    "name": "Soil-Moisture-Sensor",
-   "label": "Soil-Moisture-Sensor",
+   "label": "Toprak nem sensörü",
    "route": "none"
   },
   {
    "id": 54,
    "name": "Sonar-Sensor",
-   "label": "Sonar-Sensor",
+   "label": "Ultrasonik mesafe sensörü",
    "route": "none"
   },
   {
    "id": 55,
    "name": "TCRT5000",
-   "label": "TCRT5000",
+   "label": "TCRT5000 çizgi sensörü",
    "route": "none"
   },
   {
    "id": 56,
    "name": "Tact-Switch",
-   "label": "Tact-Switch",
+   "label": "Tact buton",
    "route": "none"
   },
   {
    "id": 57,
    "name": "Taper-Potentiometer",
-   "label": "Taper-Potentiometer",
+   "label": "Potansiyometre",
    "route": "none"
   },
   {
    "id": 58,
    "name": "Trimmer-Potentiometer",
-   "label": "Trimmer-Potentiometer",
+   "label": "Trimpot",
    "route": "none"
   },
   {
    "id": 59,
    "name": "Water-Sensor",
-   "label": "Water-Sensor",
+   "label": "Su sensörü",
    "route": "none"
   },
   {
    "id": 60,
    "name": "Zener-Diode",
-   "label": "Zener-Diode",
+   "label": "Zener diyot",
    "route": "none"
   }
  ]

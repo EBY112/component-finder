@@ -1,5 +1,5 @@
 // Komponent Tanıyıcı - çevrimdışı çalışma katmanı
-const V = 'komponent-v5';
+const V = 'komponent-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html', './direnc-goz.js', './kamera.js', './direnc-worker.js'];
 const BIG = [
   './ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/eng.bin',

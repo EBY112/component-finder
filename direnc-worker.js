@@ -42,7 +42,11 @@ async function bantOku(b){
   const n=KIRP.length*2,A=3*SW*SH,f=new Float32Array(n*A);KIRP.forEach(([x,h,d],i)=>{serit(b,x,h,d,f,2*i*A);serit(b,x,h,d+Math.PI,f,(2*i+1)*A)});
   const y=(await O.run({[O.inputNames[0]]:new ort.Tensor('float32',f,[n,3,SH,SW])}))[O.outputNames[0]].data,P=Array.from({length:5},()=>new Float64Array(13));
   for(let i=0;i<n;i++)for(let k=0;k<5;k++){const o=(i*5+k)*13;let m=-1e9,t=0;for(let c=0;c<13;c++)m=Math.max(m,y[o+c]);for(let c=0;c<13;c++)t+=Math.exp(y[o+c]-m);for(let c=0;c<13;c++)P[k][c]+=Math.exp(y[o+c]-m)/t/n}
-  const L=P.map(p=>Array.from(p,v=>Math.log(v+1e-6))),T=L.map(l=>l.map((v,i)=>[v,i]).sort((p,q)=>q[0]-p[0]).slice(0,6).map(v=>v[1])),V=new Map();let top=null,sum=0;
+  const L=P.map(p=>Array.from(p,v=>Math.log(v+1e-6)));return coz(L);
+}
+/* bant olasılıklarından en olası standart değer */
+function coz(L){
+  const T=L.map(l=>l.map((v,i)=>[v,i]).sort((p,q)=>q[0]-p[0]).slice(0,6).map(v=>v[1])),V=new Map();let top=null,sum=0;
   for(const bes of[0,1])for(const a of T[0])for(const e of T[1])for(const m of T[3])for(const t of T[4]){
     if(a>9||a===0||e>9||m>11||!TOL.has(t))continue;
     for(const u of bes?T[2].filter(k=>k<10):[YOK]){
@@ -53,7 +57,28 @@ async function bantOku(b){
   const g=R[0].p/sum*Math.min(1,Math.exp((R[0].q+4)/2));top=R[0];
   return{ks:g>=ESIK?top.ks:null,part:top.ks,rev:false,guven:g,v:top.v,alt:g<.6&&R[1]?R[1].v:null};
 }
-const ESIK=.3;
+const ESIK=.4;
+/* Bant (şerit) hâlindeki dirençler: yan yana, paralel, aynı boyda en az 6 tane. Hepsi aynı değerdedir, okumaları birleştirilir. */
+function seritler(L){
+  const n=L.length,par=L.map((_,i)=>i),kok=i=>par[i]===i?i:(par[i]=kok(par[i]));
+  const kom=(p,q)=>{const u=Math.cos(p.ac),v=Math.sin(p.ac),dx=q.x-p.x,dy=q.y-p.y,l=(p.len+q.len)/2,da=Math.abs(Math.sin(p.ac-q.ac));
+    return da<.3&&Math.abs(p.len-q.len)<l*.35&&Math.abs(dx*u+dy*v)<l*.4&&Math.abs(dy*u-dx*v)<l*1.3};
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(kom(L[i],L[j])&&kom(L[j],L[i]))par[kok(i)]=kok(j);
+  const G=new Map();L.forEach((b,i)=>{const k=kok(i);(G.get(k)||G.set(k,[]).get(k)).push(b)});
+  let iyi=0,kotu=0;
+  for(const g of G.values()){if(g.length<6)continue;
+    const oy=new Map();let top=0;for(const b of g){if(!b.v)continue;top+=b.guven;const k=b.v.toPrecision(3),o=oy.get(k)||oy.set(k,{w:0,n:0,b}).get(k);o.w+=b.guven;o.n++;if(b.guven>o.b.guven)o.b=b}
+    const[r,r2]=[...oy.values()].sort((p,q)=>q.w-p.w),tamam=r&&r.n>=6&&r.w>top*.33&&r.w>(r2?r2.w:0)*1.5;
+    self.LOG&&console.log(JSON.stringify({n:g.length,v:r&&r.b.v,oy:r&&r.n,pay:r&&+(r.w/top).toFixed(2),iki:r2&&[r2.b.v,+(r2.w/top).toFixed(2)],tamam}));
+    tamam?iyi++:kotu++;
+    const ks=tamam?r.b.part:null,v=tamam?r.b.v:null;
+    for(const b of g){
+      if(tamam){b.ks=ks;b.part=ks;b.v=v;b.alt=null;b.grup={n:g.length,oy:r.n}}
+      else if(b.guven<.75)b.ks=null;   // komşular birbirini tutmuyor: tek tek okumalara güvenilmez
+    }
+  }
+  if(kotu&&!iyi)for(const b of L)if(b.guven<.75)b.ks=null;   // kare genel olarak bulanık
+}
 /* eğik kutularda örtüşme: büyük kutunun eksenlerinde ölç */
 function ayni(p,q){const u=Math.cos(p.ac),v=Math.sin(p.ac),dx=q.x-p.x,dy=q.y-p.y,l=Math.min(p.len,q.len),w=Math.min(p.wid,q.wid);return Math.abs(dx*u+dy*v)<l*.5&&Math.abs(dy*u-dx*v)<w*.55}
 onmessage=async e=>{
@@ -65,6 +90,6 @@ onmessage=async e=>{
     let L=[],i=0;for(const r of adimlar){L=L.concat(await bolge(r,esik));postMessage({id,ilerle:++i/adimlar.length})}
     L.sort((p,q)=>q.s-p.s);const out=[];for(const b of L)if(!out.some(p=>ayni(p,b)))out.push(b);
     i=0;for(const b of out){Object.assign(b,await bantOku(b));if(++i%5===0)postMessage({id,ilerle:1})}
-    postMessage({id,liste:out});
+    seritler(out);postMessage({id,liste:out});
   }catch(x){postMessage({id,liste:[],hata:String(x.message||x)})}
 };

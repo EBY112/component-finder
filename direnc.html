@@ -91,6 +91,7 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .box:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .box s{position:absolute;width:10px;height:10px;border:0 solid var(--neon);text-decoration:none}
 .box .tg{position:absolute;left:-2px;bottom:100%;margin-bottom:2px;height:16px;padding:0 12px 0 6px;display:flex;align-items:center;font:600 11px/1 var(--fm);white-space:nowrap;background:var(--bg-000);color:var(--neon);border:1px solid var(--neon);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 100%,0 100%)}
+.box .tg.yan{left:100%;bottom:auto;top:50%;margin:-7px 0 0 5px;height:13px;padding:0 4px;font-size:9px;clip-path:none;border:0;background:rgba(5,7,12,.72);pointer-events:none}
 .box.on .tg{background:var(--neon);color:var(--on-neon);border:0}
 .lbl{position:absolute;width:205px;display:flex;align-items:baseline;gap:8px}
 .lbl b{font:600 26px/30px var(--fm);letter-spacing:-.01em;color:var(--neon);font-variant-numeric:tabular-nums}
@@ -246,7 +247,7 @@ const full=$('full'),fg=full.getContext('2d',{willReadFrequently:true});
 let SRC=null;
 function toDet(f){
   const k=SRC.k,ux=Math.cos(f.ac),uy=Math.sin(f.ac),a=f.len/2,b=f.wid/2,p=f.wid*k*.18,ex=(Math.abs(ux)*a+Math.abs(uy)*b)*k+p,ey=(Math.abs(uy)*a+Math.abs(ux)*b)*k+p,x=f.x*k+SRC.ox,y=f.y*k+SRC.oy;
-  return{box:[Math.max(0,x-ex),Math.max(0,y-ey),Math.min(FW,x+ex),Math.min(FH,y+ey)],cx:x,cy:y,ks:f.ks,part:f.part,rev:f.rev,alt:f.alt};
+  return{box:[Math.max(0,x-ex),Math.max(0,y-ey),Math.min(FW,x+ex),Math.min(FH,y+ey)],cx:x,cy:y,ks:f.ks,part:f.part,rev:f.rev,alt:f.alt,grup:f.grup};
 }
 /* Dirençleri YOLO bulur, bantları işçi okur. */
 let isci=null,isciHazir=false,isciHata='',isId=0;const bekle=new Map(),hazirBekle=[];
@@ -285,7 +286,7 @@ function update(dets,still){
     let best=null,bdist=1e9;
     for(const t of tracks){if(t.hit)continue;const dist=Math.hypot(t.cx-d.cx,t.cy-d.cy),lim=Math.max(d.box[2]-d.box[0],d.box[3]-d.box[1])*.6;if(dist<lim&&dist<bdist){bdist=dist;best=t}}
     if(!best){best={id:nextId++,hist:[],miss:0};tracks.push(best)}
-    Object.assign(best,{cx:d.cx,cy:d.cy,box:d.box,part:d.part,alt:d.alt,hit:true,miss:0});
+    Object.assign(best,{cx:d.cx,cy:d.cy,box:d.box,part:d.part,alt:d.alt,grup:d.grup,hit:true,miss:0});
     if(d.ks){best.hist.push({ks:d.ks,rev:d.rev});if(best.hist.length>10)best.hist.shift()}
   }
   tracks.forEach(t=>{if(!t.hit)t.miss++});
@@ -318,7 +319,7 @@ function layout(){
 }
 new ResizeObserver(layout).observe($('sw'));
 
-const BEK=t=>mode==='live'?'OKUNUYOR…':'BANTLAR NET DEĞİL';
+const BEK=t=>mode==='live'&&!frozen?'OKUNUYOR…':'BANTLAR NET DEĞİL';
 function visible(){return tracks.filter(t=>t.miss===0||(mode!=='live'&&t.box)).sort((a,b)=>(a.cy-b.cy)||(a.cx-b.cx))}
 function render(){
   const vis=visible();
@@ -333,7 +334,7 @@ function render(){
     const tg=compact&&(vis.length<7||on)?(name+(val?' · '+val+(rd.alt?' ?':''):'')):name;
     h+=`<button class="box${on?' on':''}${rd?'':' wait'}" data-id="${t.id}" aria-label="${name}${val?', '+val:', okunuyor'}" style="left:${x1}px;top:${y1}px;width:${w}px;height:${hh}px">`+
       `<s style="left:-3px;top:-3px;border-top-width:3px;border-left-width:3px"></s><s style="right:-3px;top:-3px;border-top-width:3px;border-right-width:3px"></s><s style="left:-3px;bottom:-3px;border-bottom-width:3px;border-left-width:3px"></s><s style="right:-3px;bottom:-3px;border-bottom-width:3px;border-right-width:3px"></s>`+
-      `<span class="tg">${tg}</span></button>`;
+      `<span class="tg${vis.length>6&&w>hh?' yan':''}">${tg}</span></button>`;
     if(!compact)(i%2===0?sides.L:sides.R).push({t,i,on,name,rd,val,x1,x2,cy:(y1+y2)/2});
   });
   if(!compact){
@@ -359,7 +360,7 @@ function render(){
   $('tRead').textContent=nRead+' / '+vis.length+' okundu';
   $('pCnt').textContent=String(nRead);
   const hint=$('hint');
-  if(!vis.length&&(mode==='live'||ara)){hint.hidden=false;hint.innerHTML='<b>Direnç aranıyor</b>'+(mode==='live'?'Bulmazsa fotoğraf çekip taramak daha iyi sonuç verir.':'')}else hint.hidden=true;
+  if(!vis.length&&((mode==='live'&&!frozen)||ara)){hint.hidden=false;hint.innerHTML='<b>Direnç aranıyor</b>'+(mode==='live'&&!frozen?'Direnci kadraja al, sonra "Çek ve oku"ya bas.':'')}else hint.hidden=true;
   const si=vis.findIndex(t=>t.id===sel),st=si>=0?vis[si]:null,rd=st&&st.read&&st.read.ok?st.read:null;
   $('selTxt').textContent=st?'R'+(si+1):'—';$('pSel').textContent=st?'R'+(si+1):'—';
   $('dirTxt').textContent=rd&&rd.rev?'SAĞDAN SOLA':'SOLDAN SAĞA';
@@ -370,6 +371,7 @@ function render(){
     $('selBody').innerHTML=`<div class="big"><b>${fmtOhm(e.v)}</b><span>±${num(e.t)}%</span></div>
       <div class="rng">Aralık <b>${fmtOhm(e.v*(1-e.t/100))} – ${fmtOhm(e.v*(1+e.t/100))}</b></div>
       ${rd.alt?`<p class="emp" style="margin:0 0 12px;color:var(--warn)">Emin değilim, ${fmtOhm(rd.alt)} da olabilir. Aşağıdaki renkleri dirençle karşılaştır.</p>`:''}
+      ${st.grup?`<p class="emp" style="margin:0 0 12px">Aynı banttaki ${st.grup.n} dirençten ${st.grup.oy} tanesi bu değeri verdi, hepsine ortak yazıldı.</p>`:''}
       <div class="brows">${e.roles.map(r=>`<div class="brow"><i style="background:${C[r.k].hex}"></i><b>${C[r.k].n}</b><span>${r.role}</span></div>`).join('')}</div>
       <div class="frm">(${e.ds}) ${multLabel(e.mul)} = ${fmtOhm(e.v)}</div>
       ${mode==='live'?`<div class="stab"><span>KARARLILIK</span><div><i style="width:${Math.round(rd.conf*100)}%"></i></div><span>${Math.round(rd.conf*100)}% · ${rd.frames} KARE</span></div>`:''}`;
@@ -384,10 +386,10 @@ async function dokun(e){
   const q=$('area').getBoundingClientRect(),u=(e.clientX-q.left)/q.width,v=(e.clientY-q.top)/q.height;if(u<0||v<0||u>1||v>1||!SRC)return;
   const x=(u*FW-SRC.ox)/SRC.k,y=(v*FH-SRC.oy)/SRC.k;if(x<0||y<0||x>SRC.w||y>SRC.h)return;
   const i=$('nisan');i.style.left=u*100+'%';i.style.top=v*100+'%';i.hidden=false;clearTimeout(i._t);i._t=setTimeout(()=>i.hidden=true,1200);
-  if(mode==='live'){if(kam)Kamera.netle(kam,x/SRC.w,y/SRC.h);msg('O noktaya netleniyor, telefonu sabit tut.');return}
-  if(mode!=='image'||ara||!isciHazir)return;
+  if(mode==='live'&&!frozen){if(kam)Kamera.netle(kam,x/SRC.w,y/SRC.h);msg('O noktaya netleniyor, telefonu sabit tut.');return}
+  if((mode!=='image'&&!frozen)||ara||!isciHazir)return;
   let f=null;const en=Math.min(SRC.r[2],SRC.r[3]);
-  for(const m of[.18,.32,.55]){const a=en*m,r=[Math.max(0,Math.min(SRC.w-a,x-a/2)),Math.max(0,Math.min(SRC.h-a,y-a/2)),a,a],L=(await sor(r,[],1000,.12)).map(g=>({...g,d:Math.hypot(g.x-x,g.y-y)})).filter(g=>g.d<Math.max(g.len*.6,a*.15)).sort((p,q)=>p.d-q.d);if(L.length&&(!f||L[0].ks))f=L[0];if(f&&f.ks)break}
+  for(const m of[.18,.32,.55]){const a=en*m,r=[Math.max(0,Math.min(SRC.w-a,x-a/2)),Math.max(0,Math.min(SRC.h-a,y-a/2)),a,a],L=(await sor(r,[],1000,.35)).map(g=>({...g,d:Math.hypot(g.x-x,g.y-y)})).filter(g=>g.d<Math.max(g.len*.6,a*.15)).sort((p,q)=>p.d-q.d);if(L.length&&(!f||L[0].ks))f=L[0];if(f&&f.ks)break}
   if(!f){msg('Dokunduğun yerde direnç seçilemedi. Biraz daha yakından ya da daha aydınlıkta çek.',true);return}
   const d=toDet(f),eski=tracks.filter(t=>Math.hypot(t.cx-d.cx,t.cy-d.cy)>=(d.box[2]-d.box[0]+d.box[3]-d.box[1])*.25);
   update([d],true);tracks=eski.concat(tracks);sel=tracks[tracks.length-1].id;render();msg(d.ks?'Dokunduğun direnç okundu.':'Direnç seçildi ama bantların hepsi net değil.');
@@ -402,17 +404,17 @@ function coverDraw(img,iw,ih,sigdir){
   fg.fillStyle='#0e121c';fg.fillRect(0,0,FW,FH);
   const x=Math.max(0,-ox/k),y=Math.max(0,-oy/k),r=[x,y,Math.min(iw,FW/k),Math.min(ih,FH/k)];
   SRC={im:img,w:iw,h:ih,k,ox,oy,r};
-  if(mode!=='live')fg.drawImage(img,ox,oy,iw*k,ih*k);
+  if(mode!=='live'||frozen)fg.drawImage(img,ox,oy,iw*k,ih*k);
 }
 function setStatus(){
   const st=$('stTxt');st.classList.toggle('off',false);
-  if(mode==='live')st.textContent=frozen?'● DONDURULDU':'● CANLI · '+fps+' FPS';
+  if(mode==='live')st.textContent=frozen?'● ÇEKİLDİ':'● CANLI · '+fps+' FPS';
   else st.textContent='● HAZIR';
   $('srcTxt').textContent='KAYNAK: '+(mode==='live'?'CANLI KAMERA':mode==='image'?srcName:'ÖRNEK GÖRÜNTÜ')+' · 4 VE 5 BANT';
   $('note').hidden=mode!=='demo';
   $('camTxt').textContent=mode==='live'?'Kamerayı kapat':'Kamerayı aç';
-  $('mainTxt').textContent=mode==='live'?(frozen?'Devam et':'Dondur'):'Yeniden tara';
-  vid.hidden=mode!=='live';full.style.visibility=mode==='live'?'hidden':'visible';
+  $('mainTxt').textContent=mode==='live'?(frozen?'Devam et':'Çek ve oku'):'Yeniden tara';
+  const foto=mode!=='live'||(frozen&&SRC&&SRC.im!==vid);vid.hidden=foto;full.style.visibility=foto?'visible':'hidden';
 }
 function scanStill(){
   if(mode==='image'){setStatus();return fotoTara()}
@@ -458,8 +460,16 @@ $('bUp').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f)};
 $('fileCam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f)};
 $('bCam').onclick=()=>{if(mode==='live'){stopCam();mode='demo';drawDemo();scanStill();msg('Kamera kapatıldı.')}else startCam()};
-$('bMain').onclick=()=>{if(mode==='live'){frozen=!frozen;if(frozen)vid.pause();else{vid.play();tracks.forEach(t=>t.hist=[])}setStatus()}else scanStill()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='live'&&!frozen){frozen=true;vid.pause();setStatus()}});
+/* Canlı görüntüden tam çözünürlüklü tek kare çekip fotoğraf gibi tarar. */
+async function cek(){
+  frozen=true;const no=++tarNo;tracks=[];sel=null;ara=true;render();setStatus();msg('Fotoğraf çekiliyor, telefonu sabit tut…');
+  let im=null;try{im=await Kamera.foto(kam,vid)}catch(e){}
+  if(mode!=='live'||!frozen||no!==tarNo){im&&im.close();return}
+  vid.pause();if(im)coverDraw(im,im.width,im.height);else coverDraw(vid,vid.videoWidth,vid.videoHeight);
+  setStatus();await fotoTara();
+}
+$('bMain').onclick=()=>{if(mode!=='live')return scanStill();if(!frozen)return cek();frozen=false;tarNo++;ara=false;tracks=[];sel=null;vid.play();render();setStatus();msg('Canlı görüntü açık. "Çek ve oku" en doğru sonucu verir.')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='live'&&!frozen){frozen=true;vid.pause();render();setStatus()}});
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)loadFile(f)});
 
 /* ---------- örnek görüntü (tasarımdaki 6 direnç) ---------- */

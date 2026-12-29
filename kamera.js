@@ -42,5 +42,15 @@ const Kamera=(()=>{
     if(m.includes('continuous'))tm=setTimeout(()=>k.track.readyState==='live'&&set(k.track,{focusMode:'continuous'}),3000);
     return r;
   }
-  return{ac,netle,lensler,set,stop};
+  /* Tam çözünürlüklü tek kare; telefon desteklemezse videodan alır. */
+  async function foto(k,v){
+    const kare=()=>createImageBitmap(v);
+    if(!k||typeof ImageCapture==='undefined')return kare();
+    try{
+      const b=await Promise.race([new ImageCapture(k.track).takePhoto(),new Promise((_,r)=>setTimeout(r,5000,new Error('süre')))]),im=await createImageBitmap(b);
+      if((im.width>im.height)===(v.videoWidth>v.videoHeight)&&im.width*im.height>=v.videoWidth*v.videoHeight)return im;im.close();
+    }catch(e){}
+    return kare();
+  }
+  return{ac,netle,lensler,set,stop,foto};
 })();

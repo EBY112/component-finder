@@ -1,10 +1,10 @@
 // Komponent Tanıyıcı - çevrimdışı çalışma katmanı
-const V = 'komponent-v4';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html', './direnc-goz.js', './kamera.js', './model-worker.js'];
+const V = 'komponent-v5';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './direnc.html', './direnc-goz.js', './kamera.js', './direnc-worker.js'];
 const BIG = [
   './ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/eng.bin',
   './ocr/tesseract-core-simd-lstm.wasm.js', './ocr/tesseract-core-lstm.wasm.js',
-  './ort/ort.wasm.min.js', './ort/ort-wasm.js', './ort/ort-wasm.bin',
+  './ort/ort.wasm.min.js', './ort/ort-wasm.js', './ort/ort-wasm.bin', './models/direnc-1.bin', './models/direnc-2.bin', './models/direnc-3.bin', './models/bant.bin',
   './models/model.bin', './models/classes.json'
 ];
 

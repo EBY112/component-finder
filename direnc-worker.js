@@ -31,7 +31,6 @@ const SW=192,SH=48,REN=['black','brown','red','orange','yellow','green','blue','
 const E24=new Set([10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91]),E96=new Set(Array.from({length:96},(_,i)=>Math.round(100*10**(i/96))));E24.forEach(v=>E96.add(v*10));
 /* piyasada en sık görülen değerler */
 const SIK=new Set([12,18,22,27,10,15,33,39,47,56,68,82]);[10,12,15,18,20,22,24,27,30,33,39,47,51,56,68,75,82].forEach(v=>SIK.add(v*10));
-const TOL=new Set([1,2,5,6,7,10,11]);
 const KIRP=[[1.1,1,0],[1.2,1,0],[1.15,.85,0],[1.15,1.1,.05],[1.15,1.1,-.05]];
 function serit(b,fx,fh,da,f,o){
   const fw=b.len*fx,H=b.wid*fh,r=Math.hypot(fw,H)*.55+2,X=Math.max(0,b.x-r),Y=Math.max(0,b.y-r),W=Math.min(kare.width,b.x+r)-X,Q=Math.min(kare.height,b.y+r)-Y;
@@ -40,24 +39,30 @@ function serit(b,fx,fh,da,f,o){
 }
 async function bantOku(b){
   const n=KIRP.length*2,A=3*SW*SH,f=new Float32Array(n*A);KIRP.forEach(([x,h,d],i)=>{serit(b,x,h,d,f,2*i*A);serit(b,x,h,d+Math.PI,f,(2*i+1)*A)});
-  const y=(await O.run({[O.inputNames[0]]:new ort.Tensor('float32',f,[n,3,SH,SW])}))[O.outputNames[0]].data,P=Array.from({length:5},()=>new Float64Array(13));
-  for(let i=0;i<n;i++)for(let k=0;k<5;k++){const o=(i*5+k)*13;let m=-1e9,t=0;for(let c=0;c<13;c++)m=Math.max(m,y[o+c]);for(let c=0;c<13;c++)t+=Math.exp(y[o+c]-m);for(let c=0;c<13;c++)P[k][c]+=Math.exp(y[o+c]-m)/t/n}
-  const L=P.map(p=>Array.from(p,v=>Math.log(v+1e-6)));return coz(L);
+  const o=await O.run({[O.inputNames[0]]:new ort.Tensor('float32',f,[n,3,SH,SW])}),y=o[O.outputNames[0]].data,yd=o[O.outputNames[1]].data,P=Array.from({length:5},()=>new Float64Array(13));let yon=0;
+  /* ağ renkleri soldan sağa verir; 180° çevrilmiş kırpıkların sırası ters çevrilip toplanır */
+  for(let i=0;i<n;i++){const t=i%2,g=1/(1+Math.exp(-yd[i]));yon+=(t?1-g:g)/n;
+    for(let k=0;k<5;k++){const q=(i*5+k)*13;let m=-1e9,z=0;for(let c=0;c<13;c++)m=Math.max(m,y[q+c]);for(let c=0;c<13;c++)z+=Math.exp(y[q+c]-m);for(let c=0;c<13;c++)P[t?4-k:k][c]+=Math.exp(y[q+c]-m)/z/n}}
+  return coz(P.map(p=>Array.from(p,v=>Math.log(v+1e-4))),yon);
 }
-/* bant olasılıklarından en olası standart değer */
-function coz(L){
-  const T=L.map(l=>l.map((v,i)=>[v,i]).sort((p,q)=>q[0]-p[0]).slice(0,6).map(v=>v[1])),V=new Map();let top=null,sum=0;
-  for(const bes of[0,1])for(const a of T[0])for(const e of T[1])for(const m of T[3])for(const t of T[4]){
-    if(a>9||a===0||e>9||m>11||!TOL.has(t))continue;
-    for(const u of bes?T[2].filter(k=>k<10):[YOK]){
-      const h=bes?a*100+e*10+u:a*10+e,v=h*(m<10?10**m:m===10?.1:.01);
-      let q=L[0][a]+L[1][e]+L[2][u]+L[3][m]+L[4][t]+((bes?E96:E24).has(h)?0:-4)+(m>9?-1.5:0)+(v>22e6||v<.47?-3:0)+(SIK.has(h)?0:-.8);
-      const p=Math.exp(q);sum+=p;const id=v.toPrecision(4),z=V.get(id);if(z)z.p+=p;if(!z||q>z.q)V.set(id,{q,p:z?z.p:p,v,ks:[a,e,u,m,t].filter(k=>k<12).map(k=>REN[k])})}}
+/* iki okuma yönünü, 4 ve 5 bandı ve standart serileri birlikte dener */
+const T4={10:0,11:-1.2,1:-1.6,2:-1.6,5:-5,6:-6,7:-6},T5={1:0,2:-.8,10:-1.5,11:-2.5,5:-2.5,6:-3.5,7:-3.5};
+function coz(LL,yon){
+  const V=new Map();let sum=0;
+  for(const[d,L]of[[yon,LL],[1-yon,LL.slice().reverse()]]){
+    const ly=Math.log(Math.max(d,.02)),T=L.map(l=>l.map((v,i)=>[v,i]).sort((p,q)=>q[0]-p[0]).slice(0,6).map(v=>v[1]));
+    for(const bes of[0,1]){const TT=bes?T5:T4;for(const a of T[0])for(const e of T[1])for(const m of T[3])for(const t of T[4]){
+      if(a>9||a===0||e>9||m>11||!(t in TT))continue;
+      for(const u of bes?T[2].filter(k=>k<10):[YOK]){
+        const h=bes?a*100+e*10+u:a*10+e,v=h*(m<10?10**m:m===10?.1:.01),e24=bes?h%10===0&&E24.has(h/10):E24.has(h);
+        const q=L[0][a]+L[1][e]+L[2][u]+L[3][m]+L[4][t]+ly+(e24?0:bes&&E96.has(h)?-2.2:-5)+TT[t]*.6+(SIK.has(h)?0:-.6)+(v>12e6||v<.47?-3:0)+(v>1.1e6||v<1?-.8:0);
+        const p=Math.exp(q);sum+=p;const id=Math.log(v).toFixed(2),z=V.get(id);if(z)z.p+=p;if(!z||q>z.q)V.set(id,{q,p:z?z.p:p,v,ks:[a,e,u,m,t].filter(k=>k<12).map(k=>REN[k])})}}}
+  }
   const R=[...V.values()].sort((p,q)=>q.p-p.p);if(!R.length)return{ks:null,part:[],rev:false,guven:0,alt:null};
-  const g=R[0].p/sum*Math.min(1,Math.exp((R[0].q+4)/2));top=R[0];
-  return{ks:g>=ESIK?top.ks:null,part:top.ks,rev:false,guven:g,v:top.v,alt:g<.6&&R[1]?R[1].v:null};
+  const g=R[0].p/sum*Math.min(1,Math.exp((R[0].q+4)/2)),top=R[0];
+  return{ks:g>=ESIK?top.ks:null,part:top.ks,rev:false,guven:g,v:top.v,alt:g<.65&&R[1]?R[1].v:null};
 }
-const ESIK=.4;
+const ESIK=.5;
 /* Bant (şerit) hâlindeki dirençler: yan yana, paralel, aynı boyda en az 6 tane. Hepsi aynı değerdedir, okumaları birleştirilir. */
 function seritler(L){
   const n=L.length,par=L.map((_,i)=>i),kok=i=>par[i]===i?i:(par[i]=kok(par[i]));
@@ -89,6 +94,8 @@ onmessage=async e=>{
     kg.drawImage(bmp,0,0);bmp.close();
     let L=[],i=0;for(const r of adimlar){L=L.concat(await bolge(r,esik));postMessage({id,ilerle:++i/adimlar.length})}
     L.sort((p,q)=>q.s-p.s);const out=[];for(const b of L)if(!out.some(p=>ayni(p,b)))out.push(b);
+    /* çok direnç varken ötekilerin 2 katından büyük kutu direnç değildir */
+    if(out.length>7){const u=out.map(b=>b.len).sort((p,q)=>p-q)[out.length>>1];for(let k=out.length;k--;)if(out[k].len>u*2.2)out.splice(k,1)}
     i=0;for(const b of out){Object.assign(b,await bantOku(b));if(++i%5===0)postMessage({id,ilerle:1})}
     seritler(out);postMessage({id,liste:out});
   }catch(x){postMessage({id,liste:[],hata:String(x.message||x)})}

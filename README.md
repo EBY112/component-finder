@@ -56,3 +56,8 @@ Dosyaları değiştirip tekrar yüklediğinde, `sw.js` içindeki `komponent-v1` 
 
 - Tesseract.js (Apache-2.0) — yazı tanıma. `ocr/worker.min.js` içinde, dil verisi doğrudan verildiğinde dil adının doğru okunması için küçük bir düzeltme yapıldı.
 - ONNX Runtime Web (MIT) — model çalıştırma.
+
+## Veri kaynağı
+
+Direnç bulma ve bant okuma modelleri, üretilmiş sahnelerin yanında şu veri setindeki fotoğraflarla eğitildi (kırpılıp yeniden etiketlendi):
+[Resistor detection combined with ceramic caps](https://universe.roboflow.com/491-resistor-classification/resistor_detection_combined_with_ceramic_caps), 491-resistor-classification, Roboflow Universe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
